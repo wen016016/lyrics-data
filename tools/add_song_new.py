@@ -149,17 +149,23 @@ def download_audio(video_id):
         "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "wav", "preferredquality": "192"}],
         "quiet": True,
     }
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.download([f"https://www.youtube.com/watch?v={video_id}"])
-        if os.path.exists(output_path):
-            _verify_wav(output_path)
-            return output_path
-    except Exception:
-        pass  # FFmpeg not available, try without postprocessor
+    import shutil, time
+    # YouTube 偶爾回 403，隔一下再試通常就會好
+    for wait in ((0, 20, 60) if shutil.which('ffmpeg') else ()):
+        if wait:
+            print(f"  [audio] {wait} 秒後再試一次...", flush=True)
+            time.sleep(wait)
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([f"https://www.youtube.com/watch?v={video_id}"])
+            if os.path.exists(output_path):
+                _verify_wav(output_path)
+                return output_path
+        except Exception as e:
+            print(f"  [audio] 下載沒成功: {str(e)[:150]}", flush=True)
 
-    # Download raw audio without FFmpeg
-    print(f"  [audio] FFmpeg not found, downloading raw...", flush=True)
+    # 備用：先抓原始音檔，再自己轉成 WAV
+    print("  [audio] 改用備用方式下載...", flush=True)
     ydl_opts2 = {
         "format": "bestaudio[ext=webm]/bestaudio/best",
         "outtmpl": raw_path,
@@ -197,7 +203,14 @@ def download_audio(video_id):
 
 
 def _convert_to_wav(input_path, output_path):
-    """Convert audio to 16kHz mono WAV using torch/torchaudio (no FFmpeg needed)"""
+    """轉成 WAV。有 FFmpeg 就保留原本的取樣率與立體聲，沒有才用 torchaudio 轉 16kHz 單聲道。"""
+    import shutil, subprocess
+    if shutil.which('ffmpeg'):
+        r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', input_path, output_path],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if r.returncode == 0:
+            return
+        print(f"  [audio] FFmpeg 轉檔失敗: {r.stderr.strip()[:200]}", flush=True)
     import torch, torchaudio
     try:
         waveform, sr = torchaudio.load(input_path)
@@ -240,9 +253,24 @@ def load_wav(path):
         audio = t.squeeze(0).numpy()
     return audio
 
+def load_wav_hq(path):
+    """讀原始取樣率的立體聲，給人聲分離用。回傳 (samples[2, N], sample_rate)。"""
+    with wave.open(path, 'rb') as wf:
+        if wf.getsampwidth() != 2:
+            raise ValueError(f"只支援 16-bit WAV: {path}")
+        sr = wf.getframerate()
+        ch = wf.getnchannels()
+        frames = wf.readframes(wf.getnframes())
+    a = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+    a = a.reshape(-1, ch).T
+    if ch == 1:
+        a = np.repeat(a, 2, axis=0)
+    return a[:2], sr
+
+
 def align_lyrics(audio, lyric_plains, align_texts=None, join_prev=None,
-                 device="cpu", lang=None, separate=True, align_model=None,
-                 anchor=True, whisper_model="large-v3"):
+                 device="auto", lang=None, separate=True, align_model=None,
+                 anchor=True, whisper_model="large-v3", hq=None, vote=True):
     """對齊歌詞到音訊。
 
     全域 CTC forced alignment (tools/aligner.py)：
@@ -261,7 +289,7 @@ def align_lyrics(audio, lyric_plains, align_texts=None, join_prev=None,
     results, used_lang = aligner.align_lines(
         audio, lyric_plains, align_texts=align_texts, join_prev=join_prev,
         lang=lang, device=device, separate=separate, model_name=align_model,
-        anchor=anchor, whisper_model=whisper_model)
+        anchor=anchor, whisper_model=whisper_model, hq=hq, vote=vote)
     aligner.report(results, lyric_plains)
 
     ok, why = _global_align_ok(results, audio_len)
@@ -431,7 +459,7 @@ def translate_to_chinese(plains, model=None, chunk_size=25, verbose=True):
     return result
 
 
-def process_song(song, do_translate=True, device="cpu", align_opts=None):
+def process_song(song, do_translate=True, device="auto", align_opts=None):
     title = song.get("title", "unknown")
     video_id = song.get("videoId")
     lines = song.get("lines", [])
@@ -471,6 +499,7 @@ def process_song(song, do_translate=True, device="cpu", align_opts=None):
                 audio, lyric_plains,
                 align_texts=align_texts,
                 join_prev=join_prev, device=device,
+                hq=load_wav_hq(audio_path),
                 **(align_opts or {}))
             if align_warning:
                 song["alignWarning"] = align_warning
@@ -542,7 +571,7 @@ def _read_lines(path):
 
 
 def add_song(title, artist, video_id, lyrics_file, lyrics_by=None, music_by=None,
-             color="#c9a96e", do_translate=True, device="cpu", align_opts=None,
+             color="#c9a96e", do_translate=True, device="auto", align_opts=None,
              zh_file=None):
     if not os.path.exists(lyrics_file):
         print(f"  File not found: {lyrics_file}"); sys.exit(1)
@@ -568,7 +597,7 @@ def add_song(title, artist, video_id, lyrics_file, lyrics_by=None, music_by=None
         json.dump(songs, f, ensure_ascii=False, indent=2)
     print(f"  Done: '{title}' added to songs.json ({len(songs)} songs)")
 
-def process_pending(device="cpu", do_translate=True, align_opts=None):
+def process_pending(device="auto", do_translate=True, align_opts=None):
     pending_path = os.path.join(SCRIPT_DIR, 'pending_song.json')
     if not os.path.exists(pending_path):
         print("  pending_song.json not found"); sys.exit(1)
@@ -620,7 +649,8 @@ def main():
     p.add_argument("--color", type=str, default="#c9a96e")
     p.add_argument("--zh-file", type=str)
     p.add_argument("--no-translate", action="store_true")
-    p.add_argument("--device", type=str, default="cpu")
+    p.add_argument("--device", type=str, default="auto",
+                   help="auto（預設，有 NVIDIA GPU 就用）/ cuda / cpu")
     p.add_argument("--lang", type=str, default=None,
                    help="歌詞語言碼 (ja/en/zh/ko/...)。預設從歌詞的文字系統自動判斷")
     p.add_argument("--align-model", type=str, default=None,
@@ -629,6 +659,8 @@ def main():
                    help="不做人聲分離（快一些，但有合音/厚伴奏的歌會比較不準）")
     p.add_argument("--no-anchor", action="store_true",
                    help="不跑 Whisper 錨點（快很多，但只靠聲學模型，長句可能漂移）")
+    p.add_argument("--no-vote", action="store_true",
+                   help="日文歌只用單一方法對齊，不做三方投票（較快，但大失誤較多）")
     p.add_argument("--whisper-model", type=str, default="large-v3",
                    help="錨點用的 Whisper 模型，預設 large-v3")
     p.add_argument("--translate-model", type=str, default=None,
@@ -641,6 +673,7 @@ def main():
         'align_model': args.align_model,
         'anchor': not args.no_anchor,
         'whisper_model': args.whisper_model,
+        'vote': not args.no_vote,
     }
 
     global TRANSLATE_MODEL

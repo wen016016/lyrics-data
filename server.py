@@ -84,7 +84,7 @@ class SongHandler(http.server.SimpleHTTPRequestHandler):
                 if i < len(song["lines"]) and z:
                     song["lines"][i]["zh"] = z
 
-            song = asn.process_song(song, do_translate=True, device="cpu")
+            song = asn.process_song(song, do_translate=True, device="auto")
 
             songs_path = os.path.join(ROOT, 'songs.json')
             if os.path.exists(songs_path):

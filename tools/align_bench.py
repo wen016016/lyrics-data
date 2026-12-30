@@ -55,9 +55,10 @@ def prep_texts(song):
 
 # ------------------------------------------------------------------ ???
 
-def build_cache(song, device='cpu'):
+def build_cache(song, device='auto'):
     import add_song_new as asn
     import aligner
+    device = aligner.resolve_device(device)
 
     title = song['title']
     path = os.path.join(CACHE, safe_name(title) + '.npz')
@@ -98,10 +99,7 @@ def build_cache(song, device='cpu'):
                                          keep_tokens=used)
 
     # Whisper ???????? words?????????????
-    import stable_whisper
-    ct = 'int8' if device == 'cpu' else 'float16'
-    wmodel = stable_whisper.load_faster_whisper('large-v3', device=device,
-                                                compute_type=ct)
+    wmodel = aligner.load_whisper('large-v3', device=device)
     try:
         res = wmodel.transcribe_stable(vocals, language=lang, vad=True)
     except Exception:

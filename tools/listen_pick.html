@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聽選時間軸</title>
+<style>
+:root { color-scheme: light; --bg: #eaf0d2; --ink: #472a29; --soft: #75564f; --sheet: #fbfcf4; --line: #a9b586; --on: #f3de62; font: 18px/1.6 'Microsoft JhengHei', 'PingFang TC', sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+main { max-width: 720px; margin: 0 auto; padding: 24px 18px 60px; }
+h1 { font-size: 1.2rem; margin: 0; }
+p { margin: 0; }
+.soft { color: var(--soft); font-size: .9rem; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.words { margin: 18px 0; padding: 18px 20px; background: var(--sheet); border-radius: 14px; }
+.words p { padding: 4px 10px; border-radius: 8px; color: var(--soft); }
+.words .now { font-size: 1.35rem; color: var(--ink); }
+.words .lit { background: var(--on); color: var(--ink); }
+button { font: inherit; color: inherit; min-height: 46px; padding: 6px 18px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--sheet); cursor: pointer; }
+button:hover { border-color: var(--ink); }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+button.main { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
+button.playing { background: var(--on); border-color: var(--ink); color: var(--ink); }
+button:disabled { opacity: .45; cursor: default; }
+.cand { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 10px; }
+.cand.picked button:last-child { background: var(--ink); color: var(--sheet); }
+.own { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.row b { min-width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.nav { justify-content: space-between; margin-top: 26px; }
+label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+input { width: 20px; height: 20px; accent-color: var(--ink); }
+table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+th, td { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+.bar { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1 id="title"></h1><span class="soft" id="progress"></span></div>
+  <div id="work">
+    <div class="words"><p id="before"></p><p class="now" id="text"></p><p id="after"></p></div>
+    <p class="soft">按播放，看這句歌詞<b>亮起來的瞬間</b>和開口唱是不是同時。</p>
+    <label><input type="checkbox" id="vocals">只聽人聲</label>
+    <div id="cands"></div>
+    <div class="own">
+      <p>都不準就自己調</p>
+      <div class="row" id="own"></div>
+    </div>
+    <div class="row nav"><button id="prev">上一句</button><button id="skip">聽不出來，跳過</button><button id="next">下一句</button></div>
+    <p class="soft" id="message" role="status"></p>
+  </div>
+  <div id="result" hidden></div>
+  <div class="bar" id="bar"><button id="review">套用到歌詞站</button></div>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let tasks = [], picks = {}, at = 0, own = 0, audio, source, frame, playing;
+const clips = new Map();
+
+const stop = () => {
+  cancelAnimationFrame(frame);
+  if (source) { source.onended = null; try { source.stop(); } catch { /* 已經停了 */ } source = null; }
+  playing?.classList.remove('playing');
+  for (const id of ['before', 'text', 'after']) $(id).classList.remove('lit');
+};
+
+function load(t, vocals) {
+  const url = `/clip?id=${encodeURIComponent(t.id)}${vocals ? '&vocals=1' : ''}`;
+  if (!clips.has(url)) {
+    if (clips.size > 8) clips.delete(clips.keys().next().value); // 不要一直佔記憶體
+    clips.set(url, fetch(url, { signal: AbortSignal.timeout(15000) }).then((r) => { if (!r.ok) throw new Error(); return r.arrayBuffer(); })
+      .then((b) => audio.decodeAudioData(b)).catch((e) => { clips.delete(url); throw e; }));
+  }
+  return clips.get(url);
+}
+
+// 從候選時間前 1.5 秒開始播，到時間點時讓歌詞亮起
+async function play(time, button) {
+  stop();
+  audio ??= new AudioContext();
+  await audio.resume();
+  const t = tasks[at];
+  let buffer;
+  $('message').textContent = '載入中…';
+  try { buffer = await load(t, $('vocals').checked); } catch { $('message').textContent = '音檔讀不到，請重新整理頁面再試'; return; }
+  if (t === tasks[at]) $('message').textContent = '';
+  if (t !== tasks[at]) return;
+  stop();
+  const from = Math.max(0, time - t.lo - 1.5);
+  source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audio.destination);
+  const start = audio.currentTime + 0.05;
+  source.start(start, from, 5);
+  source.onended = stop;
+  playing = button;
+  button.classList.add('playing');
+  const tick = () => {
+    // 扣掉喇叭的延遲，亮起的瞬間才會對準聽到的聲音
+    const now = audio.currentTime - start - (audio.outputLatency || 0) + from + t.lo;
+    $('text').classList.toggle('lit', now >= time);
+    $('before').classList.toggle('lit', now < time);
+    frame = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+async function pick(time) {
+  const t = tasks[at];
+  try {
+    const r = await fetch('/pick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: t.id, t: time }) });
+    if (!r.ok) throw new Error();
+  } catch { $('message').textContent = '沒有存成功，請再按一次'; return; }
+  picks[t.id] = { t: time };
+  go(at + 1);
+}
+
+function drawOwn() {
+  const move = (d) => el('button', { textContent: `${d > 0 ? '晚' : '早'} ${Math.abs(d)}`, onclick: () => {
+    const t = tasks[at];
+    own = Math.min(t.hi, Math.max(t.lo, Math.round((own + d) * 100) / 100));
+    drawOwn();
+    play(own, $('own').querySelector('.listen'));
+  } });
+  const listen = el('button', { className: 'listen', textContent: '播放', onclick: () => play(own, listen) });
+  $('own').replaceChildren(move(-0.5), move(-0.1), el('b', { textContent: `${own.toFixed(2)} 秒` }), move(0.1), move(0.5),
+    listen, el('button', { textContent: '選這個', onclick: () => pick(own) }));
+}
+
+function go(n) {
+  stop();
+  if (n >= tasks.length) { finish(); return; }
+  at = Math.max(0, n);
+  $('work').hidden = false; $('result').hidden = true; $('bar').hidden = false; $('message').textContent = '';
+  const t = tasks[at];
+  const p = picks[t.id];
+  $('title').textContent = `${t.song}　第 ${t.line} 句`;
+  $('progress').textContent = `${at + 1} / ${tasks.length}`;
+  $('before').textContent = t.before || '（開頭）';
+  $('text').textContent = t.text;
+  $('after').textContent = t.after;
+  $('cands').replaceChildren(...t.cands.map((time, i) => {
+    const b = el('button', { textContent: `▶ ${'ABCDEFGH'[i]}`, onclick: () => { own = time; drawOwn(); play(time, b); } });
+    return el('div', { className: `cand${p?.t === time ? ' picked' : ''}` }, b, el('button', { textContent: '選這個', onclick: () => pick(time) }));
+  }));
+  own = p?.t ?? t.cands[0];
+  drawOwn();
+  $('prev').disabled = at === 0;
+}
+
+async function finish() {
+  const r = await (await fetch('/report')).json();
+  $('work').hidden = true; $('result').hidden = false; $('bar').hidden = false;
+  $('title').textContent = '聽完了';
+  $('progress').textContent = `選了 ${r.n} 句`;
+  $('result').replaceChildren(
+    el('table', {}, el('tr', {}, ...['方法', '通常差', '差 0.5 秒以上', '差 1 秒以上'].map((x) => el('th', { textContent: x }))),
+      ...r.rows.map((x) => el('tr', {}, ...[x.name, `${x.median} 秒`, `${x.half} 句`, `${x.one} 句`].map((v) => el('td', { textContent: v }))))),
+    el('p', { className: 'soft', textContent: '結果已存檔。回去跟 Claude 說「聽完了」就可以。' }),
+    el('div', { className: 'row' }, el('button', { textContent: '回去重聽', onclick: () => go(0) })));
+}
+
+// 先列出會改什麼，按確認才寫進 songs.json
+async function review() {
+  stop();
+  const d = await (await fetch('/changes')).json();
+  const back = el('button', { textContent: '回去', onclick: () => go(at) });
+  const table = (rows, last) => el('table', {}, el('tr', {}, ...['歌詞', '現在', '改成', ...(last ? ['原因'] : [])].map((x) => el('th', { textContent: x }))),
+    ...rows.map((c) => el('tr', {}, ...[`${c.song} ${c.line}　${c.text}`, c.from?.toFixed(2) ?? '', c.to.toFixed(2), ...(last ? [c.why] : [])].map((v) => el('td', { textContent: v })))));
+  const note = el('p', { className: 'soft' });
+  note.setAttribute('role', 'status');
+  const ok = el('button', { className: 'main', textContent: `確認修改 ${d.changes.length} 句`, onclick: async () => {
+    ok.disabled = true;
+    try {
+      const r = await fetch('/apply', { method: 'POST', body: JSON.stringify({ seen: d.changes.map((c) => [c.id, c.from, c.to]) }) });
+      if (r.status === 409) { await review(); return; }
+      if (!r.ok) throw new Error();
+      const done = await r.json();
+      $('title').textContent = `改好了，共 ${done.n} 句`;
+      $('result').replaceChildren(
+        el('p', { textContent: 'songs.json 已更新。把它推到 GitHub，線上的歌詞站才會跟著變。' }),
+        el('p', { className: 'soft', textContent: `修改前的檔案：tools/_song_backups/${done.backup}` }), el('div', { className: 'row' }, back));
+    } catch { note.textContent = '沒有寫成功，songs.json 沒有改到'; ok.disabled = false; }
+  } });
+  $('work').hidden = true; $('result').hidden = false; $('bar').hidden = true;
+  $('title').textContent = d.changes.length ? '要改這些句子' : '沒有要改的句子';
+  $('progress').textContent = '';
+  $('result').replaceChildren(...(d.changes.length ? [table(d.changes)] : [el('p', { className: 'soft', textContent: '還沒選，或選的時間和歌詞站一樣。' })]),
+    ...(d.blocked.length ? [el('p', { textContent: '這些不會改：' }), table(d.blocked, true)] : []),
+    el('div', { className: 'row' }, ...(d.changes.length ? [ok] : []), back), note);
+}
+
+$('review').onclick = review;
+$('prev').onclick = () => go(at - 1);
+$('next').onclick = () => go(at + 1);
+$('skip').onclick = () => pick(null);
+$('vocals').onchange = stop;
+fetch('/tasks').then((r) => r.json()).then((d) => {
+  tasks = d.tasks; picks = d.picks;
+  if (!tasks.length) { $('work').hidden = true; $('title').textContent = '還沒有可以聽的歌，請先跑 align_compare.py'; return; }
+  const want = tasks.findIndex((t) => t.id === new URLSearchParams(location.search).get('id')); // ?id= 直接開某一句
+  if (want >= 0) { go(want); return; }
+  const first = tasks.findIndex((t) => !(t.id in picks)); // 接續上次
+  go(first < 0 ? tasks.length : first);
+});
+</script>
+</body>
+</html>

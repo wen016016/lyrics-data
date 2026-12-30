@@ -86,6 +86,87 @@ SPACE_DELIMITED = {
 }
 
 
+# ---------------------------------------------------------------- 硬體選擇
+
+_DEVICE_CACHE = {}
+
+
+def resolve_device(device='auto', verbose=True):
+    """'auto' -> 有能用的 NVIDIA GPU 就用 'cuda'，否則 'cpu'。
+
+    這些模型在 GPU 上一律比 CPU 快，所以不需要計時比較，只要確認 GPU 真的能算：
+    is_available() 為 True 但顯卡太新或太舊、這版 PyTorch 不支援時，
+    要到實際運算才會報錯，所以這裡真的算一次。
+    Intel / AMD 內顯不支援 CUDA，會走 CPU。
+    """
+    device = (device or 'auto').lower()
+    if device != 'auto':
+        return device
+    if 'auto' not in _DEVICE_CACHE:
+        picked, why = 'cpu', '沒有可用的 NVIDIA GPU'
+        try:
+            import torch
+            if torch.cuda.is_available():
+                x = torch.ones(64, 64, device='cuda')
+                float((x @ x).sum())
+                picked, why = 'cuda', torch.cuda.get_device_name(0)
+            elif '+cpu' in torch.__version__:
+                why = '安裝的是 CPU 版 PyTorch'
+        except Exception as e:
+            why = f'GPU 無法使用: {e}'
+        _DEVICE_CACHE['auto'] = picked
+        if verbose:
+            print(f"  [device] 使用 {picked.upper()} ({why})", flush=True)
+    return _DEVICE_CACHE['auto']
+
+
+def free_gpu():
+    """釋放前一個模型佔用的顯示記憶體，讓下一個模型放得下。"""
+    try:
+        import gc
+        import torch
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
+
+
+def load_whisper(model_size='large-v3', device='cpu', verbose=True):
+    """載入 faster-whisper。GPU 依序試 float16、int8_float16（省顯存），都不行就退回 CPU。
+
+    CTranslate2 缺 cuBLAS / cuDNN 或顯存不足時，常常是到推論才報錯，
+    所以每種設定都先用一秒的靜音試跑。
+    """
+    import stable_whisper
+    if device != 'cpu':
+        try:
+            # PyTorch 的 CUDA 版自帶 cuBLAS / cuDNN，讓 CTranslate2 也找得到
+            import torch
+            lib = os.path.join(os.path.dirname(torch.__file__), 'lib')
+            if os.path.isdir(lib) and lib not in os.environ.get('PATH', ''):
+                os.environ['PATH'] = lib + os.pathsep + os.environ.get('PATH', '')
+        except Exception:
+            pass
+        for ct in ('float16', 'int8_float16'):
+            model = None
+            try:
+                model = stable_whisper.load_faster_whisper(
+                    model_size, device=device, compute_type=ct)
+                model.encode(np.zeros((model.feature_extractor.mel_filters.shape[0],
+                                       3000), dtype=np.float32))
+                return model
+            except Exception as e:
+                if verbose:
+                    print(f"  [device] Whisper {device}/{ct} 不能用 ({e})", flush=True)
+                model = None
+                free_gpu()
+        if verbose:
+            print("  [device] Whisper 改用 CPU", flush=True)
+    return stable_whisper.load_faster_whisper(model_size, device='cpu',
+                                              compute_type='int8')
+
+
 # ---------------------------------------------------------------- 語言判斷
 
 def detect_language(plains, override=None):
@@ -218,11 +299,16 @@ def build_targets(plains, lang, vocab, blank_id, word_delim_id):
 
 # ---------------------------------------------------------------- 人聲分離
 
-def separate_vocals(audio, device='cpu', verbose=True):
+def separate_vocals(audio, device='cpu', verbose=True, hq=None):
     """用 demucs 抽出人聲軌。失敗就回傳原始混音。
 
     伴奏與合音會直接污染 CTC posterior；在分離後的人聲上對齊，
     間奏段落才會真的接近靜音，讓 blank 乾淨地吃掉它。
+
+    audio: 16kHz 單聲道（輸出長度以它為準）
+    hq:    (samples[2, N], sample_rate) 原始立體聲。給了就用它做分離 ——
+           demucs 是用 44.1kHz 立體聲訓練的，先降成 16kHz 單聲道再升回去，
+           8kHz 以上的內容和左右聲道的差異都已經不見了。
     """
     try:
         import torch
@@ -243,9 +329,15 @@ def separate_vocals(audio, device='cpu', verbose=True):
 
         # demucs 需要 44.1kHz 立體聲
         import torchaudio
-        wav = torch.from_numpy(audio).float().unsqueeze(0)
-        wav44 = torchaudio.functional.resample(wav, SAMPLE_RATE, model.samplerate)
-        wav44 = wav44.repeat(2, 1)  # mono -> fake stereo
+        if hq is not None:
+            src, src_sr = hq
+            wav44 = torch.from_numpy(np.ascontiguousarray(src)).float()
+            if src_sr != model.samplerate:
+                wav44 = torchaudio.functional.resample(wav44, src_sr, model.samplerate)
+        else:
+            wav = torch.from_numpy(audio).float().unsqueeze(0)
+            wav44 = torchaudio.functional.resample(wav, SAMPLE_RATE, model.samplerate)
+            wav44 = wav44.repeat(2, 1)  # mono -> fake stereo
 
         ref = wav44.mean(0)
         wav44 = (wav44 - ref.mean()) / (ref.std() + 1e-8)
@@ -630,9 +722,7 @@ def whisper_anchor_times(audio, plains, lang, device='cpu', model_size='large-v3
     if verbose:
         print(f"  [align] Whisper {model_size} 轉錄取錨點 "
               f"(CPU 較慢，可用 --no-anchor 關閉)...", flush=True)
-    ct = 'int8' if device == 'cpu' else 'float16'
-    model = stable_whisper.load_faster_whisper(model_size, device=device,
-                                               compute_type=ct)
+    model = load_whisper(model_size, device=device, verbose=verbose)
 
     def _run(**kw):
         try:
@@ -680,6 +770,91 @@ def whisper_anchor_times(audio, plains, lang, device='cpu', model_size='large-v3
                 print(f"  [align] 重跑失敗 ({e})，沿用原本的轉錄", flush=True)
 
     return anchors_from_words(words, plains, lang, kks, verbose=verbose)
+
+
+def whisper_known_text_bounds(model, audio, texts, lang, verbose=True):
+    """把「已知的歌詞」直接交給 Whisper 對時，回傳每行的 (start, end) 秒或 None。
+
+    和 whisper_anchor_times 的差別：那邊是先聽寫、再用序列比對猜哪個字屬於哪一行，
+    聽錯或漏聽的地方就沒有時間；這裡解碼器直接吃正確歌詞，每個字都有自己的時間。
+
+    對不到的字 stable-ts 會給 0 長度，不當成證據。
+    """
+    lines = [re.sub(r'\s+', ' ', _normalize_text(t, lang)) for t in texts]
+    joined = '\n'.join(l for l in lines if l)
+    if not joined:
+        return [None] * len(texts)
+
+    res = model.align(audio, joined, language=lang, original_split=True,
+                      verbose=None)
+    if res is None:
+        raise RuntimeError("Whisper 無法用這份歌詞對時")
+
+    # 用「累計字元數」把詞對回行，不依賴 segment 數量剛好等於行數
+    owner = []
+    for li, l in enumerate(lines):
+        owner.extend([li] * len(re.sub(r'\s+', '', l)))
+    per_line = [[] for _ in texts]
+    pos = 0
+    for seg in res.segments:
+        for w in seg.words:
+            k = len(re.sub(r'\s+', '', w.word))
+            if k == 0:
+                continue
+            if pos < len(owner) and w.end - w.start > 0.01:
+                per_line[owner[pos]].append((float(w.start), float(w.end)))
+            pos += k
+    if verbose and pos != len(owner):
+        print(f"  [align] 注意: 對時字數 {pos} 與歌詞字數 {len(owner)} 不同", flush=True)
+
+    bounds = [(min(s for s, _ in ws), max(e for _, e in ws)) if ws else None
+              for ws in per_line]
+    if verbose:
+        miss = [i + 1 for i, b in enumerate(bounds) if b is None]
+        print(f"  [align] 已知歌詞對時: {len(texts) - len(miss)}/{len(texts)} 行"
+              + (f"，沒對到: {miss}" if miss else ""), flush=True)
+    return bounds
+
+
+class _MmsAdapter:
+    """讓 torchaudio 的 MMS_FA 模型能直接用在 compute_emissions()。"""
+
+    def __init__(self, model):
+        self.model = model
+
+    def __call__(self, iv):
+        from types import SimpleNamespace
+        # MMS_FA 需要零均值、單位變異的波形；逐視窗正規化
+        iv = (iv - iv.mean()) / (iv.std() + 1e-7)
+        out, _ = self.model(iv)
+        return SimpleNamespace(logits=out)
+
+
+def load_mms(device='cpu'):
+    """多語言羅馬字對齊模型。回傳 (模型, 字元->id)，blank 是 '-' (id 0)。"""
+    import torchaudio
+    bundle = torchaudio.pipelines.MMS_FA
+    model = bundle.get_model(with_star=False).to(device).eval()
+    return _MmsAdapter(model), bundle.get_dict(star=None)
+
+
+def build_romaji_targets(texts, lang, vocab):
+    """歌詞 -> 羅馬字 token。日文走讀音，所以沒有「漢字不在字表」的問題。"""
+    kks = None
+    if lang == 'ja':
+        import pykakasi
+        kks = pykakasi.kakasi()
+    targets, token_line = [], []
+    for li, raw in enumerate(texts):
+        t = _normalize_text(raw, lang)
+        if kks is not None:
+            t = ' '.join(it['hepburn'] for it in kks.convert(t))
+        t = unicodedata.normalize('NFKD', t.lower())
+        for ch in t:
+            if 'a' <= ch <= 'z' and ch in vocab:
+                targets.append(vocab[ch])
+                token_line.append(li)
+    return targets, token_line
 
 
 def _asr_coverage(words, plains, lang, kks=None):
@@ -1208,14 +1383,18 @@ def _lay_out_on_runs(idxs, runs, char_counts, line_start_f, line_end_f):
 
 def align_lines(audio, plains, align_texts=None, join_prev=None, lang=None,
                 device='cpu', separate=True, verbose=True, model_name=None,
-                anchor=True, whisper_model='large-v3'):
+                anchor=True, whisper_model='large-v3', hq=None, vote=True):
     """對齊歌詞到音訊，回傳 [{'time','end','score','source'}, ...]
 
     plains:      顯示用歌詞（只用於報表）
     align_texts: 對齊用歌詞。特殊念法（365 唱成 everyday、日文歌裡的英文段落）
                  在這裡已經被換成實際讀音，所以聲學模型與 Whisper 錨點
                  比對的是「真正唱出來的音」，而不是字面。None 時等同 plains。
+    hq:          原始立體聲 (samples[2, N], sample_rate)，三方投票用
+    vote:        用三種方法各對一次、逐行挑最像開口的（見 vote_by_onset）。
+                 目前只在日文歌上驗證過，所以只對日文啟用。
     """
+    device = resolve_device(device, verbose=verbose)
     n_lines = len(plains)
     align_texts = list(align_texts) if align_texts else list(plains)
     if len(align_texts) != n_lines:
@@ -1233,6 +1412,12 @@ def align_lines(audio, plains, align_texts=None, join_prev=None, lang=None,
     # --- 人聲分離（對合音與厚伴奏的歌最關鍵的一步）---
     vocals, separated = (separate_vocals(audio, device=device, verbose=verbose)
                          if separate else (audio, False))
+
+    # --- 三方投票：另外用原始立體聲分離一次人聲 ---
+    vote = bool(vote and lang == 'ja' and anchor and separated and hq is not None)
+    vocals_hq = None
+    if vote:
+        vocals_hq, vote = separate_vocals(audio, device=device, verbose=verbose, hq=hq)
 
     # --- 載入 CTC 模型 ---
     tokenizer, feature_extractor, model = load_ctc_model(name, device=device)
@@ -1270,6 +1455,10 @@ def align_lines(audio, plains, align_texts=None, join_prev=None, lang=None,
 
     emission = compute_emissions(vocals, model, feature_extractor, device=device,
                                  keep_tokens=used, verbose=verbose)
+    emission_hq = (compute_emissions(vocals_hq, model, feature_extractor, device=device,
+                                     keep_tokens=used, verbose=verbose) if vote else None)
+    del model
+    free_gpu()
     total_frames = emission.shape[0]
 
     # --- Whisper 錨點（骨架）---
@@ -1295,7 +1484,230 @@ def align_lines(audio, plains, align_texts=None, join_prev=None, lang=None,
                        expected_frames=expected, separated=separated,
                        char_counts=char_counts, join_prev=join_prev,
                        verbose=verbose)
+    if vote and anchor_bounds is not None:
+        try:
+            results = _vote_methods(results, vocals_hq, emission_hq, align_texts, lang, tgt_cols,
+                                    token_line, blank_col, n_lines, audio_len,
+                                    char_counts, join_prev, device, whisper_model, verbose)
+            if verbose:
+                print("  [align] 已合併三種方法（挑最像開口的時間）", flush=True)
+        except Exception as e:
+            if verbose:
+                print(f"  [align] 三方投票失敗 ({e})，沿用單一方法的結果", flush=True)
     return results, lang
+
+
+def _vote_methods(first, vocals, emission, align_texts, lang, tgt_cols, token_line, blank_col,
+                  n_lines, audio_len, char_counts, join_prev, device, whisper_model,
+                  verbose):
+    """first 加上另外兩種方法（Whisper 直接吃歌詞對時、MMS 羅馬字聲學模型）投票。"""
+    if verbose:
+        print("  [align] 三方投票：用歌詞直接對時、MMS 羅馬字模型...", flush=True)
+    wm = load_whisper(whisper_model, device=device, verbose=verbose)
+    known = whisper_known_text_bounds(wm, vocals, align_texts, lang, verbose=verbose)
+    del wm
+    free_gpu()
+
+    mms, vocab = load_mms(device)
+    r_tgt, r_line = build_romaji_targets(align_texts, lang, vocab)
+    r_em = compute_emissions(vocals, mms, None, device=device,
+                             keep_tokens=list(range(len(vocab))), verbose=verbose)
+    del mms
+    free_gpu()
+
+    def fin(em, cols, line, blank, prefer, bounds=None):
+        exp = (expected_frames_from_anchors(bounds, line, n_lines, em.shape[0])
+               if bounds is not None else None)
+        return finalize(em, vocals, cols, line, n_lines, blank, audio_len,
+                        anchor_bounds=bounds, expected_frames=exp,
+                        char_counts=char_counts, join_prev=join_prev,
+                        verbose=False, prefer=prefer)
+    return vote_two_rounds(
+        [first, fin(emission, tgt_cols, token_line, blank_col, 'anchor', known),
+         fin(r_em, r_tgt, r_line, 0, 'ctc', known)],
+        lambda b: fin(emission, tgt_cols, token_line, blank_col, 'ctc', b),
+        fin(r_em, r_tgt, r_line, 0, 'ctc'), frame_rms(vocals, emission.shape[0]),
+        [(r_em, r_tgt, r_line, 0), (emission, tgt_cols, token_line, blank_col)])
+
+
+def vote_results(runs):
+    """逐行取多種方法的中位數。第一個是主要方法，score / source 沿用它的。
+
+    三種方法各有各的失敗方式（聽寫漏句、句首抓太早、聲學模型跳到隔壁句），
+    很少同時錯在同一句，所以取中間值能擋掉單一方法的大失誤。
+    每種方法的起點都是遞增的，逐行取中位數之後仍然遞增。
+    spread 是三種方法起點的最大差距，差很多代表這句值得用耳朵確認。
+    """
+    out = []
+    for rows in zip(*runs):
+        starts = [r['time'] for r in rows]
+        out.append({**rows[0],
+                    'time': round(float(np.median(starts)), 2),
+                    'end': round(float(np.median([r['end'] for r in rows])), 2),
+                    'spread': round(max(starts) - min(starts), 2)})
+    return out
+
+
+def vocal_rise(rms, t, win_sec=0.24):
+    """t 之後的人聲音量減去之前的（約 -1..1）。開口的瞬間最大，唱到一半或安靜處接近 0。"""
+    n = int(win_sec / FRAME_SEC)
+    f = int(round(t / FRAME_SEC))
+    ref = float(np.percentile(rms, 90)) + 1e-9
+
+    def level(a, b):
+        seg = rms[max(0, a):max(0, b)]
+        return min(1.0, float(seg.mean()) / ref) if len(seg) else 0.0
+    return level(f, f + n) - level(f - n, f)
+
+
+def unsure(t, starts):
+    """五個候選裡，和選定時間差 0.3 秒內的不到 4 個，就當作沒把握。
+
+    在耳朵選過的 147 句裡，差 0.3 秒以上的 12 句標到 10 句；代價是大約每 4 句標 1 句。
+    """
+    return sum(abs(x - t) <= 0.3 for x in starts) < 4
+
+
+def vote_by_onset(runs, rms, extra=()):
+    """像 KTV 一樣要在開口的瞬間亮：從各種方法的起點裡，挑最像「開口」的那個。
+
+    分數 = 音量上升的幅度
+           - 離中位數幾秒（比中位數早的扣更多，因為三種方法出錯時多半是偏早）
+           + MMS 加分（它抓開口瞬間最細）
+           + 有多少其他方法同意（差 0.2 秒內），只有第二輪用
+    只取中位數的話，兩種方法一起偏早時會跟著偏早；這裡用聲音本身來決定。
+    runs 是 [舊方法, 已知歌詞, MMS]；extra 是第二輪多的 [CTC 重對, MMS 不靠骨架]。
+    係數用耳朵選的 79 句（5 首歌）調的。順序會顛倒的句子退回中位數。
+    """
+    dist, early, mms, agree, cap = (0.5, 1.0, 0.15, 1.0, 2.0) if extra else (0.25, 1.0, 0.3, 0.0, 4.0)
+    out = vote_results(runs)
+    med = [r['time'] for r in out]
+    best = []
+    for i, rows in enumerate(zip(*runs, *extra)):
+        ts = [r['time'] for r in rows]
+        score = [vocal_rise(rms, x) - dist * min(cap, abs(x - med[i]))
+                 - early * min(cap, max(0.0, med[i] - x)) + (mms if k in (2, 4) else 0.0)
+                 + agree * (sum(abs(x - y) <= 0.2 for y in ts) - 1) / (len(ts) - 1)
+                 for k, x in enumerate(ts)]
+        best.append(rows[int(np.argmax(score))])
+    start = [r['time'] for r in best]
+    while True:
+        bad = {j for i in range(1, len(start))
+               if start[i] < start[i - 1] or (start[i] == start[i - 1] and med[i] > med[i - 1])
+               for j in (i - 1, i) if start[j] != med[j]}
+        if not bad:
+            break
+        for j in bad:
+            start[j] = med[j]
+    for i, r in enumerate(out):
+        r['time'] = start[i]
+        if r['end'] < start[i] + 0.3:           # 起點往後移過頭時，改用那個方法自己的結尾
+            r['end'] = max(best[i]['end'], round(start[i] + 0.3, 2))
+    if extra:
+        for r, rows in zip(out, zip(*runs, *extra)):
+            r['unsure'] = unsure(r['time'], [x['time'] for x in rows])
+    for a, b in zip(out, out[1:]):
+        if a['time'] < b['time'] < a['end']:    # 前一句的結尾不要蓋到這一句
+            a['end'] = round(max(a['time'] + 0.05, b['time'] - 0.02), 2)
+    return out
+
+
+SOUND_MARGIN = 18.0       # 兩個聲學模型都至少差這麼多（log 機率），才推翻投票
+
+
+def start_curve(emission, tokens, pos, blank_col):
+    """每一格 t 的分數：「第 pos 個音剛好在 t 開始唱」時，整段 tokens 最好的 CTC 路徑。"""
+    st = np.full(2 * len(tokens) + 1, blank_col)
+    st[1::2] = tokens
+    em = emission[:, st]
+    total, ns = em.shape
+    low = -1e9
+    skip = np.zeros(ns, bool)               # 相鄰兩個音不同時，可以不經過 blank
+    skip[3::2] = np.asarray(tokens[1:]) != np.asarray(tokens[:-1])
+    fwd = np.full((total, ns), low)
+    fwd[0, :2] = em[0, :2]
+    for t in range(1, total):
+        q = fwd[t - 1]
+        b = q.copy()
+        b[1:] = np.maximum(b[1:], q[:-1])
+        b[2:] = np.maximum(b[2:], np.where(skip[2:], q[:-2], low))
+        fwd[t] = b + em[t]
+    bwd = np.full((total, ns), low)
+    bwd[-1, -2:] = 0
+    for t in range(total - 2, -1, -1):
+        q = bwd[t + 1] + em[t + 1]
+        b = q.copy()
+        b[:-1] = np.maximum(b[:-1], q[1:])
+        b[:-2] = np.maximum(b[:-2], np.where(skip[2:], q[2:], low))
+        bwd[t] = b
+    k = 2 * pos + 1
+    enter = np.full(total, low)
+    enter[1:] = fwd[:-1, k - 1]
+    if skip[k]:
+        enter[1:] = np.maximum(enter[1:], fwd[:-1, k - 2])
+    if pos == 0:
+        enter[0] = 0
+    return enter + em[:, k] + bwd[:, k]
+
+
+def check_by_sound(out, cands, models):
+    """沒把握的句子，直接檢查「從這個時間開始唱，聲音像不像這句歌詞」。
+
+    把前一句、這句、下一句一起對，比較每個候選起點的分數。只有兩個聲學模型都明確認為
+    另一個候選比較合理時才換掉，專門救回整句跳錯好幾秒的情況。
+    全面改用這個分數反而會讓原本準的句子變差（留一首歌驗證過），所以只當保險。
+    models 是 [(emission, 每個音的欄位, 每個音屬於哪一行, blank 欄位), ...]。
+    """
+    n = len(out)
+    starts = [r['time'] for r in out]
+    for i, r in enumerate(out):
+        if not r['unsure']:
+            continue
+        ts = [c['time'] for c in cands[i]]
+        gain = np.full(len(ts), np.inf)
+        cur = int(np.argmin([abs(x - starts[i]) for x in ts]))
+        for em, cols, line, blank in models:
+            cols, line = np.asarray(cols), np.asarray(line)
+            near = (line >= i - 1) & (line <= i + 1)
+            tokens, pos = cols[near], np.flatnonzero(line[near] == i)
+            lo = min((starts[i - 1] if i else 0.0) - 0.3, min(ts) - 0.3)
+            lo = max(lo, min(ts) - 20, 0.0)
+            hi = max(starts[i + 2] - 0.1 if i + 2 < n else np.inf, max(ts) + 3)
+            a, b = int(lo / FRAME_SEC), int(min(hi, starts[i] + 40, len(em) * FRAME_SEC) / FRAME_SEC)
+            if not len(pos) or b - a < 2 * len(tokens):
+                gain[:] = -np.inf
+                break
+            curve = start_curve(em[a:b], tokens, pos[0], blank)
+            score = []
+            for x in ts:
+                j = int(round(x / FRAME_SEC)) - a
+                w = curve[max(0, j - 8):max(0, j + 9)]
+                score.append(w.max() if len(w) else -1e9)
+            gain = np.minimum(gain, np.array(score) - score[cur])
+        ok = [k for k in range(len(ts)) if gain[k] >= SOUND_MARGIN
+              and (i == 0 or ts[k] > starts[i - 1]) and (i + 1 == n or ts[k] < starts[i + 1])]
+        if not ok:
+            continue
+        k = max(ok, key=lambda j: gain[j])
+        starts[i] = r['time'] = ts[k]
+        r['end'] = max(cands[i][k]['end'], round(ts[k] + 0.3, 2))
+        if i + 1 < n:
+            r['end'] = min(r['end'], max(round(ts[k] + 0.05, 2), round(starts[i + 1] - 0.02, 2)))
+        if i and out[i - 1]['end'] > ts[k]:
+            out[i - 1]['end'] = round(max(starts[i - 1] + 0.05, ts[k] - 0.02), 2)
+        r['unsure'] = unsure(ts[k], ts)
+    return out
+
+
+def vote_two_rounds(runs, realign, free, rms, models=()):
+    """第一輪先投票；第二輪拿投票結果當骨架，用日文聲學模型重對一次，再一起選。
+
+    free 是 MMS 完全不靠骨架的結果：骨架整段放錯（前奏、間奏後面）時，只有它不受影響。
+    """
+    first = vote_by_onset(runs, rms)
+    again = realign([(r['time'], r['end']) for r in first])
+    out = vote_by_onset(runs, rms, [again, free])
+    return check_by_sound(out, list(zip(*runs, again, free)), models) if models else out
 
 
 def anchor_line_bounds(char_time, lyr_line, n_lines, verbose=True):
@@ -1339,7 +1751,8 @@ CTC_TRUST_LINE = 0.40     # 單行的門檻
 
 def finalize(emission, vocals, tgt_cols, token_line, n_lines, blank_col,
              audio_len, anchor_bounds=None, expected_frames=None,
-             separated=True, char_counts=None, join_prev=None, verbose=True):
+             separated=True, char_counts=None, join_prev=None, verbose=True,
+             prefer=None):
     """emission (+ 錨點) -> 每行的 start/end。與模型推論分離，方便單獨重跑驗證。
 
     證據分級（實測出來的，不是猜的）：
@@ -1348,6 +1761,8 @@ def finalize(emission, vocals, tgt_cols, token_line, n_lines, blank_col,
     所以邊界以 Whisper 錨點為主，CTC 只有在它「這首歌真的聽懂了」的時候才接手。
     在日文歌上通常是錨點勝出；在拉丁語系歌曲上 wav2vec2 模型強得多，
     這個判斷是量出來的，不是寫死語言規則。
+
+    prefer: None 照上面的規則；'ctc' / 'anchor' 強制指定邊界來源（比較方法時用）。
     """
     total_frames = emission.shape[0]
     rms = frame_rms(vocals, total_frames)
@@ -1356,7 +1771,8 @@ def finalize(emission, vocals, tgt_cols, token_line, n_lines, blank_col,
                                 rms=rms if separated else None)
     cmask = clampable_mask(vmask)
     nxt_vocal, prev_vocal = _vocal_lookups(cmask)
-    emission = apply_nonvocal_prior(emission, vmask, blank_col, verbose=verbose)
+    # 先複製再加權，否則同一份 emission 拿來跑第二次會被加兩次
+    emission = apply_nonvocal_prior(emission.copy(), vmask, blank_col, verbose=verbose)
 
     # --- 全域 forced alignment：一次算完整首歌 ---
     if verbose:
@@ -1397,6 +1813,11 @@ def finalize(emission, vocals, tgt_cols, token_line, n_lines, blank_col,
     for li in range(n_lines):
         use_ctc = (ctc_start[li] is not None and
                    (trust_ctc or (hits[li] or 0.0) >= CTC_TRUST_LINE))
+        if prefer == 'ctc':
+            use_ctc = ctc_start[li] is not None
+        elif prefer == 'anchor':
+            use_ctc = (ctc_start[li] is not None and
+                       (anchor_bounds is None or anchor_bounds[li] is None))
         if use_ctc:
             line_start_f[li] = ctc_start[li]
             line_end_f[li] = ctc_end[li]
@@ -1620,6 +2041,9 @@ def report(results, plains, verbose=True):
             low.append(i)
         elif nchars >= 6 and rate < 1.0:
             flag = ' <- 時長偏長?'
+            low.append(i)
+        elif r.get('unsure'):
+            flag = ' <- 各方法不一致，請聽'
             low.append(i)
         print(f"  L{i + 1:02d} {r['time']:7.2f} {r['end']:7.2f} {dur:6.2f} "
               f"{rate:6.1f} {str(r['source']):>6} {gap:6.2f}{flag}", flush=True)

@@ -1,0 +1,8 @@
+# 本機環境與暫存，不上傳
+.venv*/
+__pycache__/
+.vs/
+.claude/
+_backup*/
+tools/_*
+tools/temp_audio/
