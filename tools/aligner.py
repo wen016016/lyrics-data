@@ -838,6 +838,45 @@ def load_mms(device='cpu'):
     return _MmsAdapter(model), bundle.get_dict(star=None)
 
 
+# 專門用「歌曲 + 有時間的歌詞」訓練的模型。只限個人、非商業使用；固定版本，避免內容被換掉
+ECHORA = 'hcX02/echora-mms-300m-multilingual-lyrics-forced-aligner'
+ECHORA_REV = '701595f1be1125cce835d4e32fd432358ea8ed9f'
+ECHORA_VOCAB = {c: i for i, c in enumerate('abcdefghijklmnopqrstuvwxyz', 1)}
+ECHORA_BLANK, ECHORA_SIZE = 29, 32
+ECHORA_LATE = 0.08        # 它的起點平均比耳朵選的晚這麼多秒
+
+
+class _EchoraAdapter:
+    def __init__(self, model):
+        self.model = model
+
+    def __call__(self, iv):
+        from types import SimpleNamespace
+        iv = (iv - iv.mean()) / (iv.std() + 1e-7)
+        return SimpleNamespace(logits=self.model(iv).logits)
+
+
+def echora_emissions(vocals, device='cpu', verbose=True):
+    """歌聲模型的 emission。模型拿不到時回傳 None，流程會照沒有它的方式繼續。"""
+    try:
+        from transformers import Wav2Vec2ForCTC
+        load = lambda **k: Wav2Vec2ForCTC.from_pretrained(
+            ECHORA, revision=ECHORA_REV, use_safetensors=True, **k)
+        try:
+            model = load(local_files_only=True)
+        except OSError:
+            model = load()
+    except Exception as e:
+        print(f"  [align] 歌聲模型 Echora 載入失敗，這次不用它: {e}", flush=True)
+        return None
+    model = _EchoraAdapter(model.to(device).eval())
+    em = compute_emissions(vocals, model, None, device=device,
+                           keep_tokens=list(range(ECHORA_SIZE)), verbose=verbose)
+    del model
+    free_gpu()
+    return em
+
+
 def build_romaji_targets(texts, lang, vocab):
     """歌詞 -> 羅馬字 token。日文走讀音，所以沒有「漢字不在字表」的問題。"""
     kks = None
@@ -1515,6 +1554,8 @@ def _vote_methods(first, vocals, emission, align_texts, lang, tgt_cols, token_li
     del mms
     free_gpu()
 
+    e_em = echora_emissions(vocals, device, verbose) if lang == 'ja' else None
+
     def fin(em, cols, line, blank, prefer, bounds=None):
         exp = (expected_frames_from_anchors(bounds, line, n_lines, em.shape[0])
                if bounds is not None else None)
@@ -1522,12 +1563,16 @@ def _vote_methods(first, vocals, emission, align_texts, lang, tgt_cols, token_li
                         anchor_bounds=bounds, expected_frames=exp,
                         char_counts=char_counts, join_prev=join_prev,
                         verbose=False, prefer=prefer)
+    others = []
+    if e_em is not None:
+        e_tgt, e_line = build_romaji_targets(align_texts, lang, ECHORA_VOCAB)
+        others = [[r['time'] - ECHORA_LATE for r in fin(e_em, e_tgt, e_line, ECHORA_BLANK, 'ctc')]]
     return vote_two_rounds(
         [first, fin(emission, tgt_cols, token_line, blank_col, 'anchor', known),
          fin(r_em, r_tgt, r_line, 0, 'ctc', known)],
         lambda b: fin(emission, tgt_cols, token_line, blank_col, 'ctc', b),
         fin(r_em, r_tgt, r_line, 0, 'ctc'), frame_rms(vocals, emission.shape[0]),
-        [(r_em, r_tgt, r_line, 0), (emission, tgt_cols, token_line, blank_col)])
+        [(r_em, r_tgt, r_line, 0), (emission, tgt_cols, token_line, blank_col)], others)
 
 
 def vote_results(runs):
@@ -1563,7 +1608,7 @@ def vocal_rise(rms, t, win_sec=0.24):
 def unsure(t, starts):
     """五個候選裡，和選定時間差 0.3 秒內的不到 4 個，就當作沒把握。
 
-    在耳朵選過的 147 句裡，差 0.3 秒以上的 12 句標到 10 句；代價是大約每 4 句標 1 句。
+    在耳朵選過的 234 句裡，差 0.3 秒以上的 17 句標到 14 句；代價是大約每 4 句標 1 句。
     """
     return sum(abs(x - t) <= 0.3 for x in starts) < 4
 
@@ -1689,25 +1734,80 @@ def check_by_sound(out, cands, models):
         if not ok:
             continue
         k = max(ok, key=lambda j: gain[j])
-        starts[i] = r['time'] = ts[k]
-        r['end'] = max(cands[i][k]['end'], round(ts[k] + 0.3, 2))
-        if i + 1 < n:
-            r['end'] = min(r['end'], max(round(ts[k] + 0.05, 2), round(starts[i + 1] - 0.02, 2)))
-        if i and out[i - 1]['end'] > ts[k]:
-            out[i - 1]['end'] = round(max(starts[i - 1] + 0.05, ts[k] - 0.02), 2)
+        starts[i] = ts[k]
+        _use(out, i, cands[i][k])
         r['unsure'] = unsure(ts[k], ts)
     return out
 
 
-def vote_two_rounds(runs, realign, free, rms, models=()):
+def _use(out, i, cand):
+    """第 i 句改用 cand 的時間，並讓前後句的結尾不要互相蓋到。"""
+    t, r = cand['time'], out[i]
+    r['time'] = t
+    r['end'] = max(cand['end'], round(t + 0.3, 2))
+    if i + 1 < len(out):
+        r['end'] = min(r['end'], max(round(t + 0.05, 2), round(out[i + 1]['time'] - 0.02, 2)))
+    if i and out[i - 1]['end'] > t:
+        out[i - 1]['end'] = round(max(out[i - 1]['time'] + 0.05, t - 0.02), 2)
+
+
+RESCUE_AGREE = 0.8        # 獨立的方法彼此差這麼多秒以內，算是同意
+RESCUE_FAR = 2.0          # 而且都離現在的時間超過這麼多秒，才推翻
+
+
+def rescue_jumps(out, cands, free):
+    """救回整段放錯的句子，例如長間奏後面的歌詞被塞進間奏裡。
+
+    「已知歌詞」放錯時，用它當骨架的 MMS 和第二輪會跟著錯，五個候選裡就有三個錯在一起。
+    free 是互相獨立、不靠那個骨架的起點（舊方法、MMS 不靠骨架、Echora）。其中兩個彼此一致、
+    又都離現在的時間很遠，而且沒有任何一個支持現在的時間，就改用它們附近最像開口的候選。
+    cands[i] 是第 i 句的候選，free 是 [每句起點, ...]。開口的分數在 cand['rise']。
+    """
+    n, now = len(out), [r['time'] for r in out]
+    pick = {}
+    for i in range(n):
+        v = [f[i] for f in free]
+        if any(abs(x - now[i]) <= 0.5 for x in v):
+            continue
+        pairs = [(abs(a - b), (a + b) / 2) for j, a in enumerate(v) for b in v[j + 1:]
+                 if abs(a - b) <= RESCUE_AGREE
+                 and min(abs(a - now[i]), abs(b - now[i])) > RESCUE_FAR]
+        if not pairs:
+            continue
+        mid = min(pairs)[1]
+        near = [c for c in cands[i] if abs(c['time'] - mid) <= RESCUE_AGREE]
+        if near:
+            pick[i] = max(near, key=lambda c: c['rise'])
+    # 整段一起換才會對；換完順序還是顛倒的句子就維持原樣
+    while True:
+        t = [pick[i]['time'] if i in pick else now[i] for i in range(n)]
+        bad = [i for i in pick if (i and t[i - 1] >= t[i]) or (i + 1 < n and t[i + 1] <= t[i])]
+        if not bad:
+            break
+        for i in bad:
+            del pick[i]
+    for i in pick:
+        out[i]['time'] = pick[i]['time']
+    for i in sorted(pick):
+        _use(out, i, pick[i])
+        out[i]['unsure'] = True       # 方法之間差很多，還是請人聽一下
+    return out
+
+
+def vote_two_rounds(runs, realign, free, rms, models=(), others=()):
     """第一輪先投票；第二輪拿投票結果當骨架，用日文聲學模型重對一次，再一起選。
 
     free 是 MMS 完全不靠骨架的結果：骨架整段放錯（前奏、間奏後面）時，只有它不受影響。
+    runs 的第一個要是舊方法；others 是其他獨立方法的起點（Echora），只用來救整段放錯的句子。
     """
     first = vote_by_onset(runs, rms)
     again = realign([(r['time'], r['end']) for r in first])
     out = vote_by_onset(runs, rms, [again, free])
-    return check_by_sound(out, list(zip(*runs, again, free)), models) if models else out
+    cands = [[{**c, 'rise': vocal_rise(rms, c['time'])} for c in row]
+             for row in zip(*runs, again, free)]
+    if models:
+        out = check_by_sound(out, cands, models)
+    return rescue_jumps(out, cands, [[r['time'] for r in runs[0]], [r['time'] for r in free], *others])
 
 
 def anchor_line_bounds(char_time, lyr_line, n_lines, verbose=True):

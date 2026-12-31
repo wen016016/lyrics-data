@@ -268,6 +268,38 @@ def load_wav_hq(path):
     return a[:2], sr
 
 
+LABEL = re.compile(r'^\s*[~～]{2,}.+[~～]{2,}\s*$')
+
+
+def is_label(text):
+    """`~~前奏~~` 這種是畫面上的標示，不是唱出來的歌詞，不能拿去對人聲。"""
+    return bool(LABEL.match(text))
+
+
+def place_labels(sung, labels, audio_len):
+    """把標示插回歌詞裡。標示從上一句唱完（或歌曲開頭）亮到下一句開口，連續幾個就平分。
+
+    sung 是真正歌詞的 [{'time', 'end'}, ...]，labels 是每一行是不是標示。
+    """
+    out, sung, i = [], iter(sung), 0
+    out = [None if lab else dict(next(sung)) for lab in labels]
+    while i < len(out):
+        if out[i] is not None:
+            i += 1
+            continue
+        j = i
+        while j < len(out) and out[j] is None:
+            j += 1
+        a = out[i - 1]['end'] if i else 0.0
+        b = out[j]['time'] if j < len(out) else audio_len
+        width = max(0.0, b - a) / (j - i)
+        for k in range(i, j):
+            t = round(a + width * (k - i), 2)
+            out[k] = {'time': t, 'end': max(t, round(a + width * (k - i + 1) - 0.02, 2))}
+        i = j
+    return out
+
+
 def align_lyrics(audio, lyric_plains, align_texts=None, join_prev=None,
                  device="auto", lang=None, separate=True, align_model=None,
                  anchor=True, whisper_model="large-v3", hq=None, vote=True):
@@ -286,6 +318,12 @@ def align_lyrics(audio, lyric_plains, align_texts=None, join_prev=None,
     """
     audio_len = len(audio) / 16000.0
     import aligner
+    labels = [is_label(p) for p in lyric_plains]
+    if any(labels):
+        keep = [i for i, lab in enumerate(labels) if not lab]
+        pick = lambda xs: [xs[i] for i in keep] if xs is not None else None
+        print(f"  標示: {len(labels) - len(keep)} 行（例如 ~~前奏~~）不對人聲，直接填滿沒唱歌的地方", flush=True)
+        lyric_plains, align_texts, join_prev = pick(lyric_plains), pick(align_texts), pick(join_prev)
     results, used_lang = aligner.align_lines(
         audio, lyric_plains, align_texts=align_texts, join_prev=join_prev,
         lang=lang, device=device, separate=separate, model_name=align_model,
@@ -301,7 +339,8 @@ def align_lyrics(audio, lyric_plains, align_texts=None, join_prev=None,
     else:
         print(f"  [align] 全域 CTC 對齊完成 ({used_lang}), "
               f"{len(results)}/{len(lyric_plains)} 行", flush=True)
-    return [{'time': r['time'], 'end': r['end']} for r in results], warning
+    times = [{'time': r['time'], 'end': r['end']} for r in results]
+    return place_labels(times, labels, audio_len), warning
 
 
 def _global_align_ok(results, audio_len):
@@ -518,7 +557,7 @@ def process_song(song, do_translate=True, device="auto", align_opts=None):
                 if has_reading_annotations(raw_texts[i]) or join_prev[i]:
                     line["src"] = raw_all[i]
                 if "zh" not in line:
-                    line["zh"] = ""
+                    line["zh"] = lyric_plains[i] if is_label(lyric_plains[i]) else ""
             print(f"  Furigana done: {len(lines)} lines")
 
         # 翻譯：只補還沒有譯文的行。整首一起送給模型（不是只送缺的那幾行），

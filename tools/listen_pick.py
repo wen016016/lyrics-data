@@ -35,7 +35,7 @@ PORT = 8790
 LOCK = threading.Lock()
 
 VOTERS = ('舊方法', '已知歌詞', 'MMS+已知歌詞', '第二輪重對', 'MMS 不靠骨架')
-SHOWN = VOTERS + ('三方投票', '投票+開口')
+SHOWN = VOTERS + ('三方投票', '投票+開口', 'Echora')
 VS_SITE = 0.3       # 程式的結果和網站現有時間差超過這麼多秒也要聽
 NEED = ('audio.wav', 'voc_stereo.npy', 'em_mms.npy', 'known_stereo.json', 'anchor_mono.json')
 SAME = 0.15         # 差不到這麼多秒的候選當成同一個，耳朵分不出來
@@ -82,9 +82,11 @@ def build_tasks():
         if '三方投票' not in res:
             continue
         for i, line in enumerate(song['lines']):
-            times = {k: res[k][i][0] for k in SHOWN}
+            times = {k: res[k][i][0] for k in SHOWN if k in res}
             voters = [times[k] for k in VOTERS]
             key = f"{song['videoId']}-{i + 1}"
+            if key not in picks and ac.asn.is_label(c['plains'][i]):
+                continue
             if (key not in picks and not aligner.unsure(times['投票+開口'], voters)
                     and abs(times['投票+開口'] - line['time']) <= VS_SITE):
                 continue
@@ -130,7 +132,7 @@ def report(tasks, picks):
             if t['id'] in picks and picks[t['id']].get('t') is not None]
     out = []
     for m in SHOWN + ('網站現有',):
-        d = np.array([abs(t['times'][m] - p) for t, p in rows])
+        d = np.array([abs(t['times'][m] - p) for t, p in rows if m in t['times']])
         if len(d):
             out.append({'name': m, 'median': round(float(np.median(d)), 2),
                         'half': int((d > .5).sum()), 'one': int((d > 1).sum())})

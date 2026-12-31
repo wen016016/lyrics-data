@@ -134,6 +134,18 @@ def prepare(song, device):
         mms = {'em': step(p('em_mms.npy'), 'MMS 模型', mms_em),
                'cols': tg, 'line': tl, 'blank': 0}
 
+    # --- 歌聲模型 Echora（只用在日文）---
+    echora = None
+    if lang == 'ja':
+        path = p('em_echora.npy')
+        if not os.path.exists(path):
+            em = aligner.echora_emissions(voc_new, device, verbose=False)
+            if em is not None:
+                step(path, 'Echora 模型', lambda: em)
+        if os.path.exists(path):
+            tg, tl = aligner.build_romaji_targets(align_texts, lang, aligner.ECHORA_VOCAB)
+            echora = {'em': np.load(path), 'cols': tg, 'line': tl}
+
     # --- Whisper：舊的先聽寫再比對、新的直接用歌詞對時 ---
     wm = None
 
@@ -154,7 +166,7 @@ def prepare(song, device):
 
     return dict(plains=plains, align_texts=align_texts, join_prev=join_prev, lang=lang,
                 audio_len=len(audio) / aligner.SAMPLE_RATE, voc_old=voc_old,
-                voc_new=voc_new, meta=meta, em_old=em_old, em_new=em_new, mms=mms,
+                voc_new=voc_new, meta=meta, em_old=em_old, em_new=em_new, mms=mms, echora=echora,
                 an_old=an_old, al_new=al_new)
 
 
@@ -190,6 +202,13 @@ def methods(c):
         out['MMS 不靠骨架'] = fin(k['em'], c['voc_new'], k['cols'], k['line'], k['blank'],
                               None, 'ctc')
 
+        others = []
+        if c['echora']:
+            e = c['echora']
+            r = fin(e['em'], c['voc_new'], e['cols'], e['line'], aligner.ECHORA_BLANK, None, 'ctc')
+            out['Echora'] = [{**x, 'time': max(0.0, x['time'] - aligner.ECHORA_LATE)} for x in r]
+            others = [[x['time'] - aligner.ECHORA_LATE for x in r]]
+
         def realign(b):
             out['第二輪重對'] = fin(c['em_new'], c['voc_new'], m['cols'], m['line'],
                                 m['blank'], b, 'ctc')
@@ -198,7 +217,11 @@ def methods(c):
             [out['舊方法'], out['已知歌詞'], out['MMS+已知歌詞']], realign, out['MMS 不靠骨架'],
             aligner.frame_rms(c['voc_new'], c['em_new'].shape[0]),
             [(k['em'], k['cols'], k['line'], k['blank']),
-             (c['em_new'], m['cols'], m['line'], m['blank'])])
+             (c['em_new'], m['cols'], m['line'], m['blank'])], others)
+    labels = [asn.is_label(p) for p in c['plains']]     # ~~前奏~~ 這種標示不對人聲
+    if any(labels):
+        out = {k: asn.place_labels([x for x, lab in zip(r, labels) if not lab], labels, c['audio_len'])
+               for k, r in out.items()}
     return {k: [(x['time'], x['end']) for x in r] for k, r in out.items()}
 
 

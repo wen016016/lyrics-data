@@ -12,7 +12,7 @@
     "videoId": "9GSgpgQ07Og",
     "lines": [
       {
-        "time": 0,
+        "time": 0.58,
         "text": "Ah <ruby>腕<rt>うで</rt></ruby>を<ruby>伸ばし<rt>のばし</rt></ruby>たら<ruby>届き<rt>とどき</rt></ruby>そうな<ruby>数<rt>かず</rt></ruby>センチでも",
         "zh": "Ah 就算伸直手就能碰到的幾公分",
         "end": 7.76,
@@ -110,7 +110,7 @@
         "plain": "走り抜ける"
       },
       {
-        "time": 76.74,
+        "time": 77.1,
         "text": "Ah <ruby>腕<rt>うで</rt></ruby>を<ruby>伸ばし<rt>のばし</rt></ruby>たら<ruby>届き<rt>とどき</rt></ruby>そうな<ruby>数<rt>かず</rt></ruby>センチでも",
         "zh": "Ah 就算伸直手臂就能碰到的幾公分",
         "end": 84.12,
@@ -229,7 +229,7 @@
         "plain": "今日も真っ直ぐに 速度上げる"
       },
       {
-        "time": 155.89,
+        "time": 156.04,
         "text": "Ah <ruby>胸<rt>むね</rt></ruby>を<ruby>焦が<rt>こが</rt></ruby>すほどに<ruby>必死<rt>ひっし</rt></ruby>だった<ruby>数<rt>かず</rt></ruby>センチでも",
         "zh": "Ah 望眼欲穿也想抅到的幾公分",
         "end": 163.22,
@@ -257,7 +257,7 @@
         "plain": "追い越したこと嬉しく思ったから"
       },
       {
-        "time": 173.6,
+        "time": 173.56,
         "text": "Ah ぼくの<ruby>今<rt>いま</rt></ruby>を<ruby>笑わ<rt>わらわ</rt></ruby>せるもんか",
         "zh": "Ah 想取笑我是不是太天真了",
         "end": 178.26,
@@ -313,7 +313,7 @@
         "plain": "悲しいくらいに"
       },
       {
-        "time": 224.02,
+        "time": 224.38,
         "text": "Ah <ruby>腕<rt>うで</rt></ruby>を<ruby>伸ばし<rt>のばし</rt></ruby>ても<ruby>届か<rt>とどか</rt></ruby>ないよ<ruby>数<rt>かず</rt></ruby>センチでも",
         "zh": "Ah 即使伸直手臂也無法觸及的那幾公分",
         "end": 231.4,
@@ -684,21 +684,21 @@
         "plain": "私も君も みんな持ってる"
       },
       {
-        "time": 12.22,
+        "time": 12.2,
         "text": "ずっと<ruby>心<rt>こころ</rt></ruby>に Pleasure Feather",
         "zh": "歡愉之羽 一直都在心裏",
         "end": 15.4,
         "plain": "ずっと心に Pleasure Feather"
       },
       {
-        "time": 30.2,
+        "time": 30.19,
         "text": "<ruby>昨日<rt>きのう</rt></ruby>の<ruby>夜<rt>よる</rt></ruby>も <ruby>明日<rt>あした</rt></ruby>の<ruby>朝<rt>あさ</rt></ruby>も",
         "zh": "昨夜也好 明早也罷",
         "end": 33.78,
         "plain": "昨日の夜も 明日の朝も"
       },
       {
-        "time": 33.9,
+        "time": 33.88,
         "text": "たった<ruby>今<rt>いま</rt></ruby>も<ruby>気持ち<rt>きもち</rt></ruby>は<ruby>変わ<rt>かわ</rt></ruby>っていく",
         "zh": "即便是當下 心情也在變化",
         "end": 37.48,
@@ -726,7 +726,7 @@
         "plain": "ひとり悩んで 下を向く前に話してよ"
       },
       {
-        "time": 51.64,
+        "time": 51.68,
         "text": "<ruby>大丈夫<rt>だいじょうぶ</rt></ruby>、その<ruby>手<rt>て</rt></ruby>を<ruby>引い<rt>ひい</rt></ruby>て",
         "zh": "沒關係、牽着那隻手",
         "end": 54.72,
@@ -771,11 +771,11 @@
         "time": 77.26,
         "text": "<ruby>主演<rt>しゅえん</rt></ruby>は<ruby>自分自身<rt>じぶんじしん</rt></ruby>だから",
         "zh": "那麼主演就是自己吧",
-        "end": 81.2,
+        "end": 81.16,
         "plain": "主演は自分自身だから"
       },
       {
-        "time": 81.22,
+        "time": 81.18,
         "text": "ちょっと<ruby>自信<rt>じしん</rt></ruby><ruby>多め<rt>おおめ</rt></ruby>で <ruby>丁度良い<rt>ちょうどよい</rt></ruby>くらい",
         "zh": "稍微自信一點點就能恰到好處",
         "end": 85.56,
@@ -789,7 +789,7 @@
         "plain": "背筋伸ばして 歩んでいこう"
       },
       {
-        "time": 105.36,
+        "time": 105.72,
         "text": "ひとりひとりの<ruby>歩幅<rt>ほはば</rt></ruby>は<ruby>違う<rt>ちがう</rt></ruby>",
         "zh": "每個人的步幅都不一樣",
         "end": 109.36,
@@ -817,7 +817,7 @@
         "plain": "寄り道していこう"
       },
       {
-        "time": 119.96,
+        "time": 119.98,
         "text": "<ruby>〇<rt>まる</rt></ruby><ruby>と×<rt>ばつ</rt></ruby>で<ruby>全て<rt>すべて</rt></ruby>が<ruby>決ま<rt>きま</rt></ruby>っている<ruby>訳<rt>わけ</rt></ruby>じゃない",
         "zh": "對與錯並非全都已註定好",
         "end": 127.58,
@@ -835,11 +835,11 @@
         "time": 130.6,
         "text": "ありのまま<ruby>描い<rt>えがい</rt></ruby>てよ",
         "zh": "如實地描繪吧",
-        "end": 133.88,
+        "end": 133.74,
         "plain": "ありのまま描いてよ"
       },
       {
-        "time": 134.28,
+        "time": 133.76,
         "text": "<ruby>鮮<rt>あざ</rt></ruby>やかに Pleasure Feather <ruby>枠<rt>わく</rt></ruby>の<ruby>外<rt>そと</rt></ruby>へ",
         "zh": "鮮艷的歡愉之羽 飄向了畫框之外",
         "end": 137.96,
@@ -895,7 +895,7 @@
         "plain": "イメージの先へ 手を伸ばそう"
       },
       {
-        "time": 181.6,
+        "time": 181.58,
         "text": "<ruby>数え<rt>かぞえ</rt></ruby>きれない <ruby>無数<rt>むすう</rt></ruby>の<ruby>選択肢<rt>せんたくし</rt></ruby>を",
         "zh": "經歷了數不清的無數個選擇",
         "end": 185.18,
@@ -968,18 +968,18 @@
         "time": 227.06,
         "text": "ちょっと<ruby>自信<rt>じしん</rt></ruby><ruby>多め<rt>おおめ</rt></ruby>で <ruby>丁度良い<rt>ちょうどよい</rt></ruby>くらい",
         "zh": "稍微自信一點點就能恰到好處",
-        "end": 232.12,
+        "end": 231.54,
         "plain": "ちょっと自信多めで 丁度良いくらい"
       },
       {
-        "time": 232.14,
+        "time": 231.56,
         "text": "<ruby>背筋<rt>せすじ</rt></ruby><ruby>伸ばし<rt>のばし</rt></ruby>て <ruby>歩ん<rt>あゆん</rt></ruby>でいこう",
         "zh": "挺直自己的腰杆走下去吧",
-        "end": 239.84,
+        "end": 239.42,
         "plain": "背筋伸ばして 歩んでいこう"
       },
       {
-        "time": 239.86,
+        "time": 239.44,
         "text": "Pleasure Feather",
         "zh": "歡愉之羽",
         "end": 244.18,
@@ -1007,7 +1007,7 @@
         "plain": "~~前奏~~"
       },
       {
-        "time": 29.3,
+        "time": 29.82,
         "text": "<ruby>最初<rt>さいしょ</rt></ruby>の<ruby>桜<rt>さくら</rt></ruby>が <ruby>昨日<rt>きのう</rt></ruby>のことみたいだね",
         "zh": "最初的櫻花，感覺就像是昨天才發生的事呢",
         "end": 36.84,
@@ -1021,28 +1021,28 @@
         "plain": "駆け足の時間は 君と過ごしたしるし"
       },
       {
-        "time": 43.96,
+        "time": 44.72,
         "text": "<ruby>夢<rt>ゆめ</rt></ruby>の<ruby>書き<rt>かき</rt></ruby><ruby>順<rt>じゅん</rt></ruby>でさえも <ruby>間違え<rt>まちがえ</rt></ruby>そうな<ruby>日々<rt>ひび</rt></ruby>に",
         "zh": "就連夢想的書寫順序，都彷彿快要搞錯的那些日子裡",
         "end": 51.5,
         "plain": "夢の書き順でさえも 間違えそうな日々に"
       },
       {
-        "time": 51.52,
+        "time": 52.04,
         "text": "<ruby>正しさ<rt>ただしさ</rt></ruby>じゃないよと <ruby>今<rt>いま</rt></ruby>なら<ruby>胸<rt>むね</rt></ruby>を<ruby>張れ<rt>はれ</rt></ruby>る",
         "zh": "現在我可以挺起胸膛說，那並不是正不正確的問題",
         "end": 59.82,
         "plain": "正しさじゃないよと 今なら胸を張れる"
       },
       {
-        "time": 59.84,
+        "time": 59.9,
         "text": "（これからも） <ruby>青い<rt>あおい</rt></ruby><ruby>春<rt>はる</rt></ruby>は<ruby>続き<rt>つづき</rt></ruby>",
         "zh": "（從今以後） 青春仍會繼續",
-        "end": 63.74,
+        "end": 63.62,
         "plain": "（これからも） 青い春は続き"
       },
       {
-        "time": 63.76,
+        "time": 63.64,
         "text": "（これからの） <ruby>私たち<rt>わたしたち</rt></ruby>と<ruby>生き<rt>いき</rt></ruby>る",
         "zh": "（從今以後的） 與我們一起活下去",
         "end": 67.26,
@@ -1056,14 +1056,14 @@
         "plain": "もっと眩しくなる どこまでも照らす （さあ笑って）"
       },
       {
-        "time": 74.88,
+        "time": 75.16,
         "text": "<ruby>風光<rt>かぜひか</rt></ruby>る<ruby>未來<rt>みらい</rt></ruby>へ そして<ruby>君<rt>きみ</rt></ruby>へ“<ruby>夢<rt>ゆめ</rt></ruby>は<ruby>叶<rt>かな</rt></ruby>うよ”",
         "zh": "朝向風光明媚的未來，然後也朝向你說：「夢想會實現的喔」",
         "end": 83.66,
         "plain": "風光る未來へ そして君へ“夢は叶うよ”"
       },
       {
-        "time": 83.68,
+        "time": 84.16,
         "text": "この<ruby>瞳<rt>ひとみ</rt></ruby>で その<ruby>奇跡<rt>きせき</rt></ruby>を <ruby>見て<rt>みて</rt></ruby>きたから",
         "zh": "因為我一直用這雙眼睛，看著那樣的奇蹟一路走來",
         "end": 90.46,
@@ -1077,7 +1077,7 @@
         "plain": "踏み出そう一緒に 怖くない ここまで來れたんだから"
       },
       {
-        "time": 99.08,
+        "time": 99.4,
         "text": "<ruby>輝き<rt>かがやき</rt></ruby>だけを <ruby>追い<rt>おい</rt></ruby>かけてよ <ruby>何度<rt>なんど</rt></ruby>だって<ruby>花<rt>はな</rt></ruby>を<ruby>咲か<rt>さか</rt></ruby>せたように",
         "zh": "只管追逐著光芒吧，就像一次又一次讓花朵綻放那樣",
         "end": 111.32,
@@ -1098,14 +1098,14 @@
         "plain": "觸れなくてもわかる 確かな熱はそこに"
       },
       {
-        "time": 142.1,
+        "time": 142.3,
         "text": "<ruby>君<rt>くん</rt></ruby>に<ruby>送る<rt>おくる</rt></ruby><ruby>言葉<rt>ことば</rt></ruby>は ありがとうだけにしておこう",
         "zh": "想送給你的話，就只留下「謝謝」吧",
         "end": 150.68,
         "plain": "君に送る言葉は ありがとうだけにしておこう"
       },
       {
-        "time": 150.7,
+        "time": 151.11,
         "text": "<ruby>明日<rt>あした</rt></ruby>からも <ruby>信じ<rt>しんじ</rt></ruby>る<ruby>力<rt>ちから</rt></ruby> <ruby>強く<rt>つよく</rt></ruby><ruby>信じ<rt>しんじ</rt></ruby>て",
         "zh": "從明天開始，也要更加相信那份相信的力量",
         "end": 159.28,
@@ -1119,14 +1119,14 @@
         "plain": "繋いで （繋いで） もっと遠くへ"
       },
       {
-        "time": 171.56,
+        "time": 172.34,
         "text": "<ruby>思い出す<rt>おもいだす</rt></ruby>のは <ruby>何で<rt>なんで</rt></ruby>だろう いつだって",
         "zh": "為什麼總是會想起呢，無論何時都是如此",
         "end": 175.7,
         "plain": "思い出すのは 何でだろう いつだって"
       },
       {
-        "time": 175.72,
+        "time": 176.0,
         "text": "そう <ruby>胸<rt>むね</rt></ruby>を<ruby>震<rt>しん</rt></ruby>わす <ruby>君<rt>くん</rt></ruby>の<ruby>笑顔<rt>えがお</rt></ruby>",
         "zh": "沒錯，就是那個讓我心頭震顫的你的笑容",
         "end": 179.5,
@@ -1154,14 +1154,14 @@
         "plain": "屆け！ この歌へ 今ある全て乗せてみせるから"
       },
       {
-        "time": 197.0,
+        "time": 197.2,
         "text": "<ruby>風光<rt>かぜひか</rt></ruby>る<ruby>未來<rt>みらい</rt></ruby>へ そして<ruby>君<rt>きみ</rt></ruby>へ“<ruby>夢<rt>ゆめ</rt></ruby>は<ruby>叶<rt>かな</rt></ruby>うよ”",
         "zh": "朝向風光明媚的未來，然後也朝向你說：「夢想會實現的喔」",
         "end": 205.52,
         "plain": "風光る未來へ そして君へ“夢は叶うよ”"
       },
       {
-        "time": 205.54,
+        "time": 206.0,
         "text": "この<ruby>瞳<rt>ひとみ</rt></ruby>で その<ruby>奇跡<rt>きせき</rt></ruby>を <ruby>見て<rt>みて</rt></ruby>きたから",
         "zh": "因為我一直用這雙眼睛，看著那樣的奇蹟一路走來",
         "end": 212.3,
@@ -1175,28 +1175,28 @@
         "plain": "踏み出そう一緒に 怖くない ここまで來れたんだから"
       },
       {
-        "time": 220.92,
+        "time": 221.24,
         "text": "<ruby>輝き<rt>かがやき</rt></ruby>だけを <ruby>追い<rt>おい</rt></ruby>かけてよ <ruby>何度<rt>なんど</rt></ruby>だって<ruby>花<rt>はな</rt></ruby>を<ruby>咲か<rt>さか</rt></ruby>せたように",
         "zh": "只管追逐著光芒吧，就像一次又一次讓花朵綻放那樣",
         "end": 232.4,
         "plain": "輝きだけを 追いかけてよ 何度だって花を咲かせたように"
       },
       {
-        "time": 234.38,
+        "time": 234.84,
         "text": "ずっとずっと<ruby>笑顔<rt>えがお</rt></ruby> <ruby>咲か<rt>さか</rt></ruby>せてほしい",
         "zh": "希望你能一直、一直綻放笑容",
         "end": 241.34,
         "plain": "ずっとずっと笑顔 咲かせてほしい"
       },
       {
-        "time": 237.9,
+        "time": 238.4,
         "text": "La la la la la la La la la la la La la la la la la la",
         "zh": "La la la la la la La la la la la La la la la la la la",
         "end": 252.3,
         "plain": "La la la la la la La la la la la La la la la la la la"
       },
       {
-        "time": 253,
+        "time": 253.26,
         "text": "La la la la la la La la la la la La la la la la la la",
         "zh": "La la la la la la La la la la la La la la la la la la",
         "end": 262.82,
@@ -1238,14 +1238,14 @@
         "plain": "何度でも 咲き続けよう"
       },
       {
-        "time": 17.78,
+        "time": 31.6,
         "text": "ああ <ruby>本当<rt>ほんとう</rt></ruby>に<ruby>運命<rt>うんめい</rt></ruby>だった",
         "zh": "啊啊 真的是命運",
         "end": 36.48,
         "plain": "ああ 本当に運命だった"
       },
       {
-        "time": 36.5,
+        "time": 37.12,
         "text": "<ruby>私たち<rt>わたしたち</rt></ruby>の<ruby>出会い<rt>であい</rt></ruby>",
         "zh": "我們的相遇",
         "end": 41.76,
@@ -1259,7 +1259,7 @@
         "plain": "ああ 煌めく先へ伸ばした腕"
       },
       {
-        "time": 48.5,
+        "time": 48.58,
         "text": "<ruby>硬い<rt>かたい</rt></ruby><ruby>殻<rt>から</rt></ruby>なんてもういらない",
         "zh": "早已不需要堅硬的保護殼",
         "end": 53.9,
@@ -1280,7 +1280,7 @@
         "plain": "そして楽しいこと求めて"
       },
       {
-        "time": 66.0,
+        "time": 66.38,
         "text": "<ruby>咲き<rt>さき</rt></ruby>たい<ruby>理由<rt>りゆう</rt></ruby>は みんな<ruby>違うけ<rt>ちがうけ</rt></ruby>ど",
         "zh": "想綻放的理由 雖然人人不同",
         "end": 72.52,
@@ -1322,7 +1322,7 @@
         "plain": "夢はこれから絶対に 咲いてみせよう"
       },
       {
-        "time": 104.56,
+        "time": 114.62,
         "text": "ああ <ruby>間違え<rt>まちがえ</rt></ruby>てばかりだ",
         "zh": "啊啊 盡是錯誤",
         "end": 118.3,
@@ -1350,7 +1350,7 @@
         "plain": "遠慮はもういらないね 全部ぶつけよう"
       },
       {
-        "time": 136.8,
+        "time": 137.33,
         "text": "<ruby>憧れ<rt>あこがれ</rt></ruby>た<ruby>未來<rt>みらい</rt></ruby>へ <ruby>屆く<rt>とどく</rt></ruby><ruby>気が<rt>きが</rt></ruby>した",
         "zh": "感覺能傳遞到 一直憧憬的未來",
         "end": 143.06,
@@ -1378,7 +1378,7 @@
         "plain": "夢を叶えて ねぇ一緒に 咲き誇ろう"
       },
       {
-        "time": 164.16,
+        "time": 186.04,
         "text": "<ruby>誰が<rt>だれが</rt></ruby><ruby>求め<rt>もとめ</rt></ruby>るものではないとしても",
         "zh": "就算不是任何人所追求的東西",
         "end": 190.82,
@@ -1441,7 +1441,7 @@
         "plain": "駆け抜けた時間は 永遠に枯れない"
       },
       {
-        "time": 237.34,
+        "time": 238.04,
         "text": "ここに<ruby>殘そ<rt>のこそ</rt></ruby>う",
         "zh": "在此處留下痕跡吧",
         "end": 240.9,
@@ -1980,21 +1980,21 @@
         "zh": "那憧憬已久的夢想階梯"
       },
       {
-        "time": 54.12,
+        "time": 54.5,
         "text": "あの<ruby>日<rt>にち</rt></ruby>からがむしゃら<ruby>登っ<rt>のぼっ</rt></ruby>てきた",
         "end": 59.38,
         "plain": "あの日からがむしゃら登ってきた",
         "zh": "從那一天起不顧一切地一路攀登而來"
       },
       {
-        "time": 59.4,
+        "time": 59.68,
         "text": "でも<ruby>何か<rt>なにか</rt></ruby><ruby>胸<rt>むね</rt></ruby>の<ruby>奥底<rt>おくそこ</rt></ruby>で",
         "end": 64.46,
         "plain": "でも何か胸の奥底で",
         "zh": "但是，不知為何在內心深處"
       },
       {
-        "time": 64.54,
+        "time": 64.7,
         "text": "「<ruby>違う<rt>ちがう</rt></ruby>」と<ruby>疼く<rt>うずく</rt></ruby> そうじゃない! <ruby>掴ん<rt>つかん</rt></ruby>だモノは",
         "end": 70.68,
         "plain": "「違う」と疼く そうじゃない! 掴んだモノは",
@@ -2029,7 +2029,7 @@
         "zh": "迸發的光芒，描繪著螺旋而去"
       },
       {
-        "time": 97.08,
+        "time": 97.15,
         "text": "<ruby>空<rt>そら</rt></ruby>を<ruby>貫く<rt>つらぬく</rt></ruby>ほどにスパークした",
         "end": 101.7,
         "plain": "空を貫くほどにスパークした",
@@ -2071,21 +2071,21 @@
         "zh": "我們為了閃耀而前進吧"
       },
       {
-        "time": 147.2,
+        "time": 147.81,
         "text": "<ruby>笑っ<rt>わらっ</rt></ruby>たり <ruby>時に<rt>ときに</rt></ruby><ruby>涙<rt>なみだ</rt></ruby>して",
         "end": 152.32,
         "plain": "笑ったり 時に涙して",
         "zh": "有時歡笑，有時流淚"
       },
       {
-        "time": 152.34,
+        "time": 152.96,
         "text": "<ruby>歌っ<rt>うたっ</rt></ruby>たメロディ <ruby>誰か<rt>だれか</rt></ruby>の <ruby>背中<rt>せなか</rt></ruby>を<ruby>押す<rt>おす</rt></ruby>よ",
         "end": 158.6,
         "plain": "歌ったメロディ 誰かの 背中を押すよ",
         "zh": "唱出的旋律，會推某個人的一把"
       },
       {
-        "time": 158.62,
+        "time": 159.12,
         "text": "<ruby>現実<rt>げんじつ</rt></ruby>の<ruby>壁<rt>かべ</rt></ruby> モノクロの<ruby>日々<rt>ひび</rt></ruby>",
         "end": 164.04,
         "plain": "現実の壁 モノクロの日々",
@@ -2099,7 +2099,7 @@
         "zh": "如果將力量緊緊注入核心"
       },
       {
-        "time": 169.44,
+        "time": 170.0,
         "text": "<ruby>渦巻<rt>うずまき</rt></ruby>く エナジー<ruby>生まれ<rt>うまれ</rt></ruby>て きっと きっと きっと <ruby>超え<rt>こえ</rt></ruby>るよ",
         "end": 179.66,
         "plain": "渦巻く エナジー生まれて きっと きっと きっと 超えるよ",
@@ -2113,7 +2113,7 @@
         "zh": "噴湧而上的火焰，震撼著大地而去"
       },
       {
-        "time": 184.76,
+        "time": 185.34,
         "text": "<ruby>空<rt>そら</rt></ruby>の<ruby>蒼<rt>あお</rt></ruby>さ <ruby>輝き<rt>かがやき</rt></ruby><ruby>取り<rt>とり</rt></ruby><ruby>戻し<rt>もどし</rt></ruby>た",
         "end": 189.92,
         "plain": "空の蒼さ 輝き取り戻した",
@@ -2148,28 +2148,28 @@
         "zh": "就連不可能也去 trying，一個人是做不到的"
       },
       {
-        "time": 241.6,
+        "time": 242.26,
         "text": "<ruby>大き<rt>おおき</rt></ruby>な<ruby>夢<rt>ゆめ</rt></ruby>をつかめるチャンス",
         "end": 246.76,
         "plain": "大きな夢をつかめるチャンス",
         "zh": "能夠抓住巨大夢想的機會"
       },
       {
-        "time": 246.78,
+        "time": 247.78,
         "text": "この<ruby>階段<rt>かいだん</rt></ruby>の<ruby>先に<rt>さきに</rt></ruby>は <ruby>未だ<rt>いまだ</rt></ruby> <ruby>知ら<rt>しら</rt></ruby>ない <ruby>世界<rt>せかい</rt></ruby> <ruby>広が<rt>ひろが</rt></ruby>る",
         "end": 256.18,
         "plain": "この階段の先には 未だ 知らない 世界 広がる",
         "zh": "在這階梯的前方，還有著未知的世界正在延伸"
       },
       {
-        "time": 256.2,
+        "time": 257.66,
         "text": "<ruby>私たち<rt>わたしたち</rt></ruby> <ruby>光る<rt>ひかる</rt></ruby><ruby>螺旋<rt>らせん</rt></ruby>を<ruby>描い<rt>えがい</rt></ruby>て<ruby>行き<rt>いき</rt></ruby>",
         "end": 264.0,
         "plain": "私たち 光る螺旋を描いて行き",
         "zh": "我們描繪著閃耀的螺旋而去"
       },
       {
-        "time": 264.02,
+        "time": 264.5,
         "text": "<ruby>空<rt>そら</rt></ruby>を<ruby>貫く<rt>つらぬく</rt></ruby>ほどにスパークしたい",
         "end": 269.12,
         "plain": "空を貫くほどにスパークしたい",
@@ -2232,7 +2232,7 @@
         "plain": "夕暮れ差し込む光　照らす鍵盤"
       },
       {
-        "time": 39.32,
+        "time": 39.88,
         "text": "そっと<ruby>指<rt>ゆび</rt></ruby>をのせて　あの<ruby>日<rt>にち</rt></ruby>の<ruby>気持ち<rt>きもち</rt></ruby>　<ruby>旋律<rt>せんりつ</rt></ruby><ruby>描き<rt>えがき</rt></ruby><ruby>出す<rt>だす</rt></ruby>",
         "zh": "悄悄地搭上十指 將那天的心情繪作旋律",
         "end": 46.4,
@@ -2260,28 +2260,28 @@
         "plain": "目を閉じて感じる　暗闇　光る波紋"
       },
       {
-        "time": 68.52,
+        "time": 68.62,
         "text": "<ruby>今す<rt>います</rt></ruby>ぐ　この<ruby>波<rt>なみ</rt></ruby>あなたに　<ruby>伝え<rt>つたえ</rt></ruby>たくて",
         "zh": "現在就想要將這份波動 傳遞給你",
         "end": 75.46,
         "plain": "今すぐ　この波あなたに　伝えたくて"
       },
       {
-        "time": 76.9,
+        "time": 76.58,
         "text": "<ruby>激しく<rt>はげしく</rt></ruby><ruby>溢れ<rt>あふれ</rt></ruby><ruby>出る<rt>でる</rt></ruby>この<ruby>気持ち<rt>きもち</rt></ruby>　<ruby>大事<rt>だいじ</rt></ruby>な<ruby>事<rt>こと</rt></ruby><ruby>伝え<rt>つたえ</rt></ruby>たい",
         "zh": "這種心情無法抑制的溢涌而出 想對你訴說這珍貴的一切",
         "end": 83.16,
         "plain": "激しく溢れ出るこの気持ち　大事な事伝えたい"
       },
       {
-        "time": 83.18,
+        "time": 83.66,
         "text": "<ruby>過去<rt>かこ</rt></ruby>を　<ruby>今<rt>いま</rt></ruby>を　<ruby>未来<rt>みらい</rt></ruby>　<ruby>繋げ<rt>つなげ</rt></ruby>る　<ruby>言葉<rt>ことば</rt></ruby>を<ruby>探す<rt>さがす</rt></ruby>よ",
         "zh": "尋覓能夠連結起 過去 現在 與未來 的話語",
-        "end": 90.14,
+        "end": 89.96,
         "plain": "過去を　今を　未来　繋げる　言葉を探すよ"
       },
       {
-        "time": 90.16,
+        "time": 89.98,
         "text": "<ruby>鮮<rt>あざ</rt></ruby>やかな<ruby>色<rt>いろ</rt></ruby><ruby>纏う<rt>まとう</rt></ruby><ruby>波紋<rt>はもん</rt></ruby>は　<ruby>風<rt>かぜ</rt></ruby><ruby>受け<rt>うけ</rt></ruby>て<ruby>飛び<rt>とび</rt></ruby><ruby>立っ<rt>たっ</rt></ruby>た",
         "zh": "色彩繽紛的波紋 隨風起舞",
         "end": 96.5,
@@ -2295,7 +2295,7 @@
         "plain": "キラキラとひかる　眩しい空へと"
       },
       {
-        "time": 110.4,
+        "time": 110.44,
         "text": "<ruby>砕け<rt>くだけ</rt></ruby>た<ruby>氷<rt>こおり</rt></ruby>の<ruby>破片<rt>はへん</rt></ruby>　<ruby>溶け<rt>とけ</rt></ruby>て<ruby>消え<rt>きえ</rt></ruby><ruby>行く<rt>いく</rt></ruby>",
         "zh": "破碎的冰晶融化消逝",
         "end": 116.86,
@@ -2309,35 +2309,35 @@
         "plain": "儚い一瞬に　人の心は　魅せられ火を灯す"
       },
       {
-        "time": 123.4,
+        "time": 123.82,
         "text": "<ruby>瞳<rt>ひとみ</rt></ruby>に<ruby>映る<rt>うつる</rt></ruby><ruby>白さ<rt>じろさ</rt></ruby>に　<ruby>溶け<rt>とけ</rt></ruby>る<ruby>紫<rt>むらさき</rt></ruby>",
         "zh": "引入眼帘的 是溶入潔白的紫",
         "end": 130.28,
         "plain": "瞳に映る白さに　溶ける紫"
       },
       {
-        "time": 130.3,
+        "time": 130.72,
         "text": "<ruby>遥か<rt>はるか</rt></ruby><ruby>遠く<rt>とおく</rt></ruby>へ<ruby>続く<rt>つづく</rt></ruby>　<ruby>切なさ<rt>せつなさ</rt></ruby>は<ruby>道標<rt>どうひょう</rt></ruby>",
         "zh": "不止的悲傷 便是前往遠方的路標",
         "end": 137.36,
         "plain": "遥か遠くへ続く　切なさは道標"
       },
       {
-        "time": 139.0,
+        "time": 139.02,
         "text": "<ruby>目の前<rt>めのまえ</rt></ruby>に<ruby>広が<rt>ひろが</rt></ruby>る　<ruby>果て<rt>はて</rt></ruby><ruby>無き<rt>なき</rt></ruby><ruby>現実<rt>げんじつ</rt></ruby>に",
         "zh": "在眼前展開的是無盡的現實",
         "end": 145.36,
         "plain": "目の前に広がる　果て無き現実に"
       },
       {
-        "time": 145.38,
+        "time": 145.82,
         "text": "<ruby>一つ<rt>ひとつ</rt></ruby>の<ruby>差し<rt>さし</rt></ruby><ruby>込ん<rt>こん</rt></ruby>だ<ruby>光<rt>ひかり</rt></ruby>　<ruby>視線<rt>しせん</rt></ruby><ruby>上げ<rt>あげ</rt></ruby>て",
         "zh": "抬起視線 有一束射入的光",
         "end": 152.7,
         "plain": "一つの差し込んだ光　視線上げて"
       },
       {
-        "time": 153.96,
+        "time": 153.82,
         "text": "<ruby>走り<rt>はしり</rt></ruby><ruby>出す<rt>だす</rt></ruby>まだ<ruby>見え<rt>みえ</rt></ruby>ぬ<ruby>世界<rt>せかい</rt></ruby>へ　<ruby>自分<rt>じぶん</rt></ruby>に<ruby>負け<rt>まけ</rt></ruby>ないよう",
         "zh": "奔走向未明的世界 不要輸給自己",
         "end": 160.58,
@@ -2351,7 +2351,7 @@
         "plain": "時を　つなぐ　心　動かす　言葉を探すよ"
       },
       {
-        "time": 166.84,
+        "time": 167.24,
         "text": "<ruby>大切<rt>たいせつ</rt></ruby>な<ruby>想い<rt>おもい</rt></ruby>を<ruby>抱き<rt>だき</rt></ruby>しめて　<ruby>風<rt>かぜ</rt></ruby><ruby>受け<rt>うけ</rt></ruby>て<ruby>駆け<rt>かけ</rt></ruby><ruby>上っ<rt>あっ</rt></ruby>た",
         "zh": "滿懷著珍貴的思念 迎風而上",
         "end": 173.72,
@@ -2365,56 +2365,56 @@
         "plain": "キラキラとひかる　煌めく空へと"
       },
       {
-        "time": 220.94,
+        "time": 220.87,
         "text": "<ruby>輝く<rt>かがやく</rt></ruby><ruby>事<rt>こと</rt></ruby>どこか<ruby>恐れ<rt>おそれ</rt></ruby>てた　あの<ruby>日<rt>にち</rt></ruby>の<ruby>自分<rt>じぶん</rt></ruby>に　ただ",
         "zh": "曾經的我莫名地懼怕著閃光 我只想告訴那時的自己",
         "end": 227.5,
         "plain": "輝く事どこか恐れてた　あの日の自分に　ただ"
       },
       {
-        "time": 227.52,
+        "time": 227.86,
         "text": "ずっと　<ruby>前<rt>まえ</rt></ruby>を　<ruby>向い<rt>むい</rt></ruby>て　<ruby>信じ<rt>しんじ</rt></ruby>て　<ruby>伝え<rt>つたえ</rt></ruby>てあげたいよ",
         "zh": "始終向前 不要猶疑",
         "end": 234.0,
         "plain": "ずっと　前を　向いて　信じて　伝えてあげたいよ"
       },
       {
-        "time": 234.02,
+        "time": 234.24,
         "text": "<ruby>大切<rt>たいせつ</rt></ruby>な<ruby>想い<rt>おもい</rt></ruby>を<ruby>歌<rt>うた</rt></ruby>にのせ　<ruby>空<rt>そら</rt></ruby><ruby>見上げ<rt>みあげ</rt></ruby><ruby>届け<rt>とどけ</rt></ruby>るよ",
         "zh": "將珍貴的思念寄託於歌聲 送往仰望的蒼穹",
         "end": 240.84,
         "plain": "大切な想いを歌にのせ　空見上げ届けるよ"
       },
       {
-        "time": 240.86,
+        "time": 241.05,
         "text": "どこまでも<ruby>響け<rt>ひびけ</rt></ruby>　<ruby>遥か<rt>はるか</rt></ruby><ruby>彼方<rt>かなた</rt></ruby>へと",
         "zh": "響徹天涯海角 傳向遙遠的彼方",
         "end": 247.2,
         "plain": "どこまでも響け　遥か彼方へと"
       },
       {
-        "time": 250.72,
+        "time": 251.08,
         "text": "<ruby>激しく<rt>はげしく</rt></ruby><ruby>溢れ<rt>あふれ</rt></ruby><ruby>出る<rt>でる</rt></ruby>この<ruby>気持ち<rt>きもち</rt></ruby>　<ruby>大事<rt>だいじ</rt></ruby>な<ruby>事<rt>こと</rt></ruby><ruby>伝え<rt>つたえ</rt></ruby>たい",
         "zh": "這種心情無法抑制地溢涌而出 想對你訴說這珍貴的一切",
         "end": 257.68,
         "plain": "激しく溢れ出るこの気持ち　大事な事伝えたい"
       },
       {
-        "time": 257.7,
+        "time": 258.03,
         "text": "<ruby>過去<rt>かこ</rt></ruby>を　<ruby>今<rt>いま</rt></ruby>を　<ruby>未来<rt>みらい</rt></ruby>　<ruby>繋げ<rt>つなげ</rt></ruby>る　<ruby>言葉<rt>ことば</rt></ruby>を<ruby>探す<rt>さがす</rt></ruby>よ",
         "zh": "尋覓能夠連結起 過去 現在 與未來 的話語",
         "end": 264.2,
         "plain": "過去を　今を　未来　繋げる　言葉を探すよ"
       },
       {
-        "time": 264.22,
+        "time": 264.46,
         "text": "<ruby>鮮<rt>あざ</rt></ruby>やかな<ruby>色<rt>いろ</rt></ruby><ruby>纏う<rt>まとう</rt></ruby><ruby>波紋<rt>はもん</rt></ruby>は　<ruby>風<rt>かぜ</rt></ruby><ruby>受け<rt>うけ</rt></ruby>て<ruby>飛び<rt>とび</rt></ruby><ruby>立っ<rt>たっ</rt></ruby>た",
         "zh": "色彩繽紛的波紋 隨風起舞",
         "end": 271.06,
         "plain": "鮮やかな色纏う波紋は　風受けて飛び立った"
       },
       {
-        "time": 271.08,
+        "time": 271.24,
         "text": "キラキラとひかる　<ruby>眩しい<rt>まぶしい</rt></ruby><ruby>空<rt>そら</rt></ruby>へと",
         "zh": "閃著光芒 飛向耀眼的天空",
         "end": 275.1,
