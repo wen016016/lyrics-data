@@ -1,0 +1,10 @@
+{
+  // 歌詞站放在 Cloudflare Workers，推到 GitHub 就會自動更新。name 要和 Cloudflare 上的專案名稱一樣
+  "name": "song",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "song.milkgreen.link", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // 哪些檔案會公開寫在 .assetsignore
+  "assets": { "directory": "./" }
+}

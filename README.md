@@ -40,7 +40,7 @@ song/
 
 ### 線上版（僅播放器，無法新增歌曲）
 
-直接前往：**https://mylovesong.netlify.app/**
+直接前往：**https://song.milkgreen.link/**（放在 Cloudflare Workers，推到 GitHub 會自動更新；設定在 `wrangler.jsonc`，公開哪些檔案寫在 `.assetsignore`）
 
 ### 本地版（完整功能）
 
