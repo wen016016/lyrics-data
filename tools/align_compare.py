@@ -206,8 +206,8 @@ def methods(c):
         if c['echora']:
             e = c['echora']
             r = fin(e['em'], c['voc_new'], e['cols'], e['line'], aligner.ECHORA_BLANK, None, 'ctc')
-            out['Echora'] = [{**x, 'time': max(0.0, x['time'] - aligner.ECHORA_LATE)} for x in r]
-            others = [[x['time'] - aligner.ECHORA_LATE for x in r]]
+            out['Echora'] = aligner.early(r)
+            others = [out['Echora']]
 
         def realign(b):
             out['第二輪重對'] = fin(c['em_new'], c['voc_new'], m['cols'], m['line'],
